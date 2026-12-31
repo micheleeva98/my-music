@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         My YouTube
 // @namespace    my-youtube
-// @version      0.3.0
+// @version      0.4.0
 // @description  An app-like interface on top of the YouTube website, without the distractions
 // @match        https://m.youtube.com/*
 // @run-at       document-start
@@ -13,7 +13,7 @@
 // Draws its own screens. Login, data and playback stay with the YouTube page underneath.
 function myYouTube() {
   'use strict';
-  const VERSION = '0.3.0', html = document.documentElement;
+  const VERSION = '0.4.0', html = document.documentElement;
   if (html.hasAttribute('data-my-youtube')) return; // already running
   html.setAttribute('data-my-youtube', VERSION);
 
@@ -32,7 +32,7 @@ function myYouTube() {
   const ICONS = {
     home: 'M4 10.5 12 4l8 6.5V20h-5.5v-6h-5v6H4Z', subs: 'M7 4h10M5 7.5h14M4 11h16v9H4ZM10.5 13.2v4.6l4-2.3Z', history: 'M12 7.5V12l3 2M4.2 12a7.8 7.8 0 1 0 2.6-5.8L4.4 8.4M4.4 4.6v3.8h3.8',
     you: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17ZM12 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM6.4 18.2c1.2-2 3.3-2.7 5.6-2.7s4.4.7 5.6 2.7', search: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM15.5 15.5 21 21',
-    settings: 'M10.3 3.5h3.4l.5 2.4 1.7 1 2.4-.8 1.7 3-1.9 1.6v2.6l1.9 1.6-1.7 3-2.4-.8-1.7 1-.5 2.4h-3.4l-.5-2.4-1.7-1-2.4.8-1.7-3 1.9-1.6v-2.600L4 9.1l1.7-3 2.4.8 1.7-1ZM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z', back: 'M14.5 5 8 12l6.5 7', down: 'M5 9l7 7 7-7', text: 'M4 6h16M4 10.5h10M4 15h16M4 19.5h7', group: 'M4 7V5h6l2 2.5h8V19H4ZM12 10.5v5M9.5 13h5', edit: 'M5 19l1-4L16.5 4.5l3 3L9 18Z', right: 'M9.5 5 16 12l-6.5 7', close: 'M6 6l12 12M18 6 6 18', check: 'M5 12.5l4.5 4.5L19 7.5',
+    settings: 'M10.3 3.5h3.4l.5 2.4 1.7 1 2.4-.8 1.7 3-1.9 1.6v2.6l1.9 1.6-1.7 3-2.4-.8-1.7 1-.5 2.4h-3.4l-.5-2.4-1.7-1-2.4.8-1.7-3 1.9-1.6v-2.600L4 9.1l1.7-3 2.4.8 1.7-1ZM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z', back: 'M14.5 5 8 12l6.5 7', down: 'M5 9l7 7 7-7', text: 'M4 6h16M4 10.5h10M4 15h16M4 19.5h7', right: 'M9.5 5 16 12l-6.5 7', close: 'M6 6l12 12M18 6 6 18', check: 'M5 12.5l4.5 4.5L19 7.5',
     play: 'M8 5v14l11-7Z', pause: 'M7.2 5.5h2.6v13H7.2ZM14.2 5.5h2.6v13h-2.6Z', next: 'M6 5.5v13l9.5-6.5ZM18 5.5v13', prev: 'M18 5.5v13L8.5 12ZM6 5.5v13', replay: 'M5 12a7 7 0 1 0 2.3-5.2L5 9M5 4.5V9h4.5',
     full: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', small: 'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5', cc: 'M3.5 5.5h17v13h-17ZM10.5 10.5a2 2 0 1 0 0 3M16.5 10.5a2 2 0 1 0 0 3',
     like: 'M7.5 10.5 11 3.5c1.5 0 2.5 1.2 2.3 2.6L12.8 9.5H18c1.3 0 2.2 1.2 1.9 2.4l-1.5 6.2c-.3 1.1-1.2 1.9-2.4 1.9H7.5M4 10.5h3.5V20H4Z', dislike: 'M16.5 13.5 13 20.5c-1.5 0-2.5-1.2-2.3-2.6l.5-3.4H6c-1.3 0-2.2-1.2-1.9-2.4l1.5-6.2C5.9 4.8 6.8 4 8 4h8.5M20 13.5h-3.5V4H20Z',
@@ -357,17 +357,6 @@ function myYouTube() {
   } }, { rootMargin: '120px 0px' });
   const rateIt = (n, it) => { if (prefs.bars && it.kind === 'video' && !it.live && !it.soon) { n.vid = it.id; eyes.observe(n); } return n; };
 
-  // ---------- your own groups of channels ----------
-  let groups = store.get('groups', []); // { id, name, ch: [channel ids] }
-  const saveGroups = () => { store.set('groups', groups); stacks.subs[0].redo = true; if (stacks.subs[0].scr) bar(stacks.subs[0]); };
-  let mine1 = null; // your subscriptions, kept for a while
-  async function myChannels() {
-    if (mine1 && Date.now() - mine1.at < 6e5) return mine1.list;
-    let r = read(await browse('FEchannels', '', '/feed/channels')); const list1 = r.list.filter((i) => i.kind === 'channel');
-    for (let i = 0; r.next && i < 40; i += 1) { const token = r.next; r = read(await api('browse', { continuation: token })); list1.push(...r.list.filter((x) => x.kind === 'channel' && !list1.some((y) => y.id === x.id))); if (r.next === token) break; }
-    mine1 = { at: Date.now(), list: list1 }; return list1;
-  }
-
   // ---------- transcripts ----------
   // The player fetches its subtitles with its own ticket, so this notes the address it used and reads the same file.
   const heard = [];
@@ -425,14 +414,13 @@ svg { display: block; flex: none; } img { display: block; -webkit-user-drag: non
 .th { display: block; position: relative; width: 100%; background: #1c1c1c; overflow: hidden; } .card > .th { aspect-ratio: 16/9; } .th img { width: 100%; height: 100%; object-fit: cover; }
 .len { position: absolute; right: 8px; bottom: 8px; background: rgba(0,0,0,.75); color: #fff; font-size: 12px; line-height: 18px; font-weight: 500; padding: 0 5px; border-radius: 4px; } .len.live { background: var(--red); }
 .pct { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255,255,255,.35); } .pct i { display: block; height: 100%; background: var(--red); }
-.rate { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #cfcfcf; } .rate i { display: block; height: 100%; background: #3095e3; } .rated .pct { bottom: 3px; } .rated .len { bottom: 11px; } .li .rated .len { bottom: 8px; }
+.rate { position: absolute; left: 0; right: 0; top: 0; height: 3px; background: #cfcfcf; } .rate i { display: block; height: 100%; background: #3095e3; }
 .card.seen .th img { opacity: .35; } .card.seen .th::after { content: 'Watched'; position: absolute; left: 8px; top: 8px; background: rgba(0,0,0,.75); font-size: 12px; line-height: 18px; font-weight: 500; padding: 0 6px; border-radius: 4px; } .card.seen .tx { opacity: .6; }
 .card.gone { overflow: hidden; transition: height .22s ease-out, opacity .18s; opacity: 0; padding-bottom: 0; content-visibility: visible; } .chk { margin-top: -10px; width: 40px; color: var(--dim); } .chk.on { color: var(--link); } .chk + .dots { margin-left: -6px; }
 .tools { display: flex; align-items: center; gap: 6px; padding: 0 4px 0 12px; min-height: 40px; color: var(--dim); font-size: 13px; } .tools span { flex: 1; } .tools button { color: var(--link); font-weight: 500; min-height: 40px; padding: 0 8px; } .tools span button { padding: 0 8px 0 6px; }
 .sech { display: flex; align-items: center; width: 100%; min-height: 44px; padding: 4px 12px; font-size: 16px; font-weight: 700; gap: 8px; } .sech svg { color: var(--dim); transition: transform .18s; } .sec.shut .sech svg { transform: rotate(-90deg); } .sec.shut > div { display: none; }
 .cont { width: 168px; flex: none; } .cont .th { height: 95px; border-radius: 8px; margin-bottom: 8px; } .cont .tt { font-size: 13px; line-height: 17px; } .cont .mm { margin-top: 2px; -webkit-line-clamp: 1; }
-.who > svg { margin-right: 4px; } .who[aria-checked="false"] > svg { visibility: hidden; } .who[aria-checked="true"] > svg { color: var(--link); } .inbox { display: flex; padding: 4px 4px 8px 12px; }
-.tr { display: flex; gap: 12px; width: 100%; padding: 8px 16px; font-size: 15px; line-height: 21px; } .tr small { color: var(--link); font-size: 12px; min-width: 40px; font-variant-numeric: tabular-nums; } .tr.on { background: #272727; } .tr mark { background: #665200; color: inherit; border-radius: 2px; } .trh { position: sticky; top: -12px; z-index: 1; background: #181818; display: flex; gap: 8px; padding: 8px 8px 8px 16px; margin-top: -12px; }
+.say { display: flex; gap: 12px; width: 100%; padding: 8px 16px; font-size: 15px; line-height: 21px; } .say small { color: var(--link); font-size: 12px; min-width: 40px; font-variant-numeric: tabular-nums; } .say.on { background: #272727; } .say mark { background: #665200; color: inherit; border-radius: 2px; } .trh { position: sticky; top: -12px; z-index: 1; background: #181818; display: flex; gap: 8px; padding: 8px 8px 8px 16px; margin-top: -12px; }
 .inf { display: flex; padding: 12px 0 0 12px; gap: 12px; } .face { width: 36px; height: 36px; border-radius: 50%; overflow: hidden; background: var(--chip); flex: none; } .face img { width: 100%; height: 100%; object-fit: cover; }
 .tx { flex: 1; min-width: 0; } .tt { font-size: 15px; line-height: 20px; font-weight: 500; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; } .mm { font-size: 12px; line-height: 17px; color: var(--dim); margin-top: 3px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .dots { margin-top: -10px; color: var(--fg); width: 40px; }
@@ -469,7 +457,7 @@ svg { display: block; flex: none; } img { display: block; -webkit-user-drag: non
 #page { position: absolute; left: 0; right: 0; bottom: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: none; padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
 .wt { display: block; width: 100%; padding: 12px 12px 0; } .wt h1 { font-size: 18px; line-height: 25px; font-weight: 700; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; } .wt p { font-size: 12px; line-height: 18px; color: var(--dim); margin-top: 4px; } .wt p b { color: var(--fg); font-weight: 500; }
 .own { display: flex; align-items: center; padding: 12px; gap: 12px; } .own > button:first-child { flex: 1; display: flex; align-items: center; gap: 12px; min-width: 0; } .own .nm { font-weight: 500; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .own small { color: var(--dim); font-size: 12px; margin-left: 8px; font-weight: 400; }
-.acts { display: flex; gap: 8px; overflow-x: auto; padding: 0 12px 12px; scrollbar-width: none; overscroll-behavior-x: contain; } .acts::-webkit-scrollbar, .faces::-webkit-scrollbar { display: none; } .acts .pill { font-size: 13px; flex: 1; } .acts .two button:first-child { flex: 1; justify-content: center; } .two { padding: 0; gap: 0; position: relative; overflow: hidden; } .acts .two { flex: 1 0 auto; } .acts .pill:not(.two) { padding: 0 11px; } .two .rate { height: 2px; } .two button { height: 36px; padding: 0 12px; display: flex; align-items: center; gap: 6px; } .two button + button { border-left: 1px solid #4a4a4a; } .two .on path { fill: currentColor; }
+.acts { display: flex; gap: 8px; overflow-x: auto; padding: 0 12px 12px; scrollbar-width: none; overscroll-behavior-x: contain; } .acts::-webkit-scrollbar, .faces::-webkit-scrollbar { display: none; } .acts .pill { font-size: 13px; flex: 1; } .acts .two button:first-child { flex: 1; justify-content: center; } .two { padding: 0; gap: 0; position: relative; overflow: hidden; } .acts .two { flex: 1 0 auto; } .acts .pill:not(.two) { padding: 0 11px; } .two .rate { height: 2px; top: auto; bottom: 0; } .two button { height: 36px; padding: 0 12px; display: flex; align-items: center; gap: 6px; } .two button + button { border-left: 1px solid #4a4a4a; } .two .on path { fill: currentColor; }
 .tease { display: block; width: calc(100% - 24px); margin: 0 12px 16px; background: var(--chip); border-radius: 12px; padding: 10px 12px; } .tease b { font-weight: 700; } .tease em { font-style: normal; color: var(--dim); margin-left: 6px; } .tease p { font-size: 13px; line-height: 18px; margin-top: 4px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 #queue { display: flex; width: calc(100% - 24px); margin: 0 12px 16px; border-radius: 12px; background: #1f2b38; padding: 10px 12px; align-items: center; gap: 12px; } #queue span { flex: 1; min-width: 0; } #queue b, #queue small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; } #queue small { color: var(--dim); }
 .panel { position: absolute; left: 0; right: 0; bottom: 0; background: #181818; border-radius: 12px 12px 0 0; z-index: 2; transform: translateY(105%); transition: transform .28s var(--ease); display: flex; flex-direction: column; } .panel.open { transform: none; }
@@ -487,7 +475,7 @@ svg { display: block; flex: none; } img { display: block; -webkit-user-drag: non
 #ctl .mid { position: absolute; left: 0; right: 0; top: 50%; height: 0; display: flex; justify-content: center; align-items: center; gap: 36px; } #ctl .mid .ib { width: 52px; height: 52px; border-radius: 26px; background: rgba(0,0,0,.3); } #ctl .mid .big { width: 64px; height: 64px; border-radius: 32px; } #ctl .mid [disabled] { opacity: .3; }
 #ctl .low { position: absolute; left: calc(var(--l, 4px) + 8px); right: var(--r, 4px); bottom: calc(var(--b, 0px) + 8px); display: flex; align-items: center; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; } #ctl .low .cap { flex: 1; min-width: 0; padding: 0 8px; } #ctl .low .cap button { max-width: 100%; height: 40px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #ctl .low span i { font-style: normal; opacity: .7; }
 .seek { position: absolute; left: var(--l0, 0px); right: var(--r0, 0px); bottom: calc(var(--b, 0px) - 10px); height: 24px; pointer-events: none; touch-action: none; } #ctl.mini .seek, #ctl.wide:not(.on):not(.drag) .seek { display: none; } #ctl.drag .seek { pointer-events: auto; }
-.seek .tr { position: absolute; left: 0; right: 0; top: 11px; height: 2px; display: flex; gap: 2px; transition: transform .12s; } .seek .tr span { background: rgba(255,255,255,.3); position: relative; overflow: hidden; height: 100%; } .seek .tr b { position: absolute; inset: 0; background: rgba(255,255,255,.35); transform-origin: 0 0; transform: scaleX(0); } .seek .tr i { position: absolute; inset: 0; } #ctl.on .seek .tr, #ctl.drag .seek .tr { transform: scaleY(1.6); } #ctl.drag .seek .tr { transform: scaleY(2.4); }
+.seek .tr { position: absolute; left: 0; width: 100%; top: 11px; height: 3px; background: rgba(255,255,255,.35); } .seek .tr b, .seek .tr i { position: absolute; left: 0; top: 0; width: 0; height: 100%; background: rgba(255,255,255,.4); transform: none; } .seek .tr i { background: var(--red); } .seek .tr u { position: absolute; top: 0; width: 2px; height: 100%; margin-left: -1px; background: #0f0f0f; } #ctl.on .seek .tr { top: 10px; height: 4px; } #ctl.drag .seek .tr { top: 9px; height: 6px; }
 .seek .kn { position: absolute; left: 0; top: 5px; width: 14px; height: 14px; margin-left: -7px; border-radius: 7px; background: var(--red); opacity: 0; } #ctl.on .seek .kn, #ctl.drag .seek .kn { opacity: 1; } #ctl.drag .seek .kn { width: 18px; height: 18px; margin: -2px 0 0 -9px; border-radius: 9px; }
 #tip { position: absolute; bottom: calc(var(--b, 0px) + 26px); left: 0; display: none; flex-direction: column; align-items: center; gap: 4px; font-size: 13px; font-weight: 500; text-shadow: 0 0 4px #000; white-space: nowrap; } #ctl.drag #tip { display: flex; } #tip div { border-radius: 8px; border: 2px solid #fff; background-color: #000; background-repeat: no-repeat; } #tip small { font-size: 12px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
 #ctl.drag .top, #ctl.drag .mid, #ctl.drag .low { opacity: 0; } #ctl.drag .ui { opacity: 1; background: rgba(0,0,0,.25); }
@@ -517,7 +505,8 @@ html[data-my-youtube-video] #movie_player, html[data-my-youtube-video] #movie_pl
 html[data-my-youtube-video] #movie_player video { position: absolute !important; left: 0 !important; top: 0 !important; width: 100% !important; height: 100% !important; object-fit: contain !important; transform: none !important; }
 html[data-my-youtube-video="fill"] #movie_player video { object-fit: cover !important; }
 html[data-my-youtube-video]:not([data-my-youtube-ad]) #movie_player > :not(.html5-video-container):not(#ytp-caption-window-container):not(.ytp-caption-window-container):not(.caption-window) { display: none !important; }
-html[data-my-youtube-small] #movie_player .caption-window { display: none !important; }`;
+html[data-my-youtube-ctl] #movie_player .caption-window { translate: 0 -46px !important; }
+html[data-my-youtube-drag] #movie_player .caption-window, html[data-my-youtube-small] #movie_player .caption-window { display: none !important; }`;
 
   // ---------- building blocks ----------
   const host = el('div', { id: 'my-youtube', style: 'position:fixed;inset:0;z-index:2147482000' }), host2 = el('div', { id: 'my-youtube-over', style: 'position:fixed;inset:0;z-index:2147483000;pointer-events:none' });
@@ -704,7 +693,7 @@ html[data-my-youtube-small] #movie_player .caption-window { display: none !impor
         return feedNodes(s);
       }, more: moreCards,
     },
-    subs: { head: (s) => [mainHead('Subscriptions'), signedIn() ? groupChips(s) : null], wait: waitCards, fresh: 10, more: moreCards, async body(s) { if (!signedIn()) return [signInNote('Then new videos from your channels show here.')]; return subscriptions(s, true); } },
+    subs: { head: () => [mainHead('Subscriptions')], wait: waitCards, fresh: 10, more: moreCards, async body(s) { if (!signedIn()) return [signInNote('Then new videos from your channels show here.')]; return subscriptions(s, true); } },
     history: {
       head: () => [mainHead('History')], wait: waitRows, fresh: 2,
       async body(s) { if (!signedIn()) return [signInNote('Then the videos you watched show here.')]; const r = read(await browse('FEhistory', '', '/feed/history')); s.next = r.next; learn(r.list); return r.list.length ? draw(r.list) : [note('No history', 'Videos you watch show up here.')]; },
@@ -757,7 +746,7 @@ html[data-my-youtube-small] #movie_player .caption-window { display: none !impor
         };
         for (const t of kinds) { const b = button('', '', () => pick(t), t.title); b.setAttribute('role', 'tab'); strip.append(b); }
         if (kinds.length) pick(kinds[0]); else { const r = read(d); into.append(...draw(r.list)); }
-        return [banner && el('img', { className: 'ban', alt: '', src: banner }), el('div', { className: 'prof' }, avatar(im), el('div', { className: 'tx' }, el('h2', {}, s.title), el('p', {}, dot(facts)))), el('div', { className: 'btns' }, subscribeButton(s.id, s.title, !!upd.subscribed), upd.subscribed ? button('pill', '', () => groupsOf(s.id, s.title), icon('group', 20), 'Groups') : null), strip, into];
+        return [banner && el('img', { className: 'ban', alt: '', src: banner }), el('div', { className: 'prof' }, avatar(im), el('div', { className: 'tx' }, el('h2', {}, s.title), el('p', {}, dot(facts)))), el('div', { className: 'btns' }, subscribeButton(s.id, s.title, !!upd.subscribed)), strip, into];
       },
       more: (s, r) => { s.into.lastChild.append(...draw(r.list.map((i) => ({ ...i, by: '', avatar: '', byId: '' })))); return []; },
     },
@@ -790,16 +779,6 @@ html[data-my-youtube-small] #movie_player .caption-window { display: none !impor
       },
       more: (s, r) => draw(r.list.filter((i) => i.kind !== 'head'), true),
     },
-    group: {
-      head: (s) => [headOf((groups.find((g) => g.id === s.id) || {}).name || 'Group')], wait: waitRows,
-      async body(s) {
-        const g = groups.find((x) => x.id === s.id), l = await myChannels(); if (!g) return [note('This group is gone', '')];
-        if (!l.length) return [note('No channels', 'Subscribe to channels first.')];
-        const line = (c) => { const b = button('who', '', () => { const on = !g.ch.includes(c.id); g.ch = on ? [...g.ch, c.id] : g.ch.filter((x) => x !== c.id); saveGroups(); b.setAttribute('aria-checked', String(on)); }, avatar(c.avatar), el('span', { className: 'tx' }, el('span', { className: 'tt' }, c.title)), icon('check')); b.setAttribute('role', 'checkbox'); b.setAttribute('aria-checked', String(g.ch.includes(c.id))); return b; };
-        const rows = l.map((c) => [c.title.toLowerCase(), line(c)]), input = el('input', { type: 'search', placeholder: 'Find a channel', 'aria-label': 'Find a channel', autocomplete: 'off', spellcheck: false, on: { input: () => { const q = input.value.trim().toLowerCase(); for (const [t, n] of rows) n.hidden = !t.includes(q); } } });
-        return [l.length > 8 ? el('div', { className: 'inbox' }, el('div', { className: 'find' }, input)) : null, ...rows.map((x) => x[1])];
-      },
-    },
     settings: {
       head: () => [headOf('Settings')],
       body(s) {
@@ -807,7 +786,7 @@ html[data-my-youtube-small] #movie_player .caption-window { display: none !impor
         const pick = (k, title, l, show) => button('set', '', () => sheet(title, l.map((v) => ({ title: show(v), on: prefs[k] === v, run: () => { setPref(k, v); applied(k); load(s); } }))), el('span', {}, title), el('em', {}, show(prefs[k])));
         return [el('h2', { className: 'hd' }, 'What you see'), sw('feed', 'Recommendations on Home', 'Off: Home shows only your subscriptions'), sw('related', 'Suggested videos', 'Below the video you are watching'), sw('comments', 'Comments', 'Below the video you are watching'), sw('shorts', 'Shorts', 'In Home, Subscriptions, search and channels'), sw('upcoming', 'Upcoming premieres and streams', 'Off: they show once you can watch them'), sw('resume', 'Continue watching', 'A row on Home with videos you did not finish'),
           el('h2', { className: 'hd' }, 'Watched videos'), sw('hideSubs', 'Hide in Subscriptions', 'You can still show them from the page itself'), sw('hideHome', 'Hide on Home', 'Also the ones you marked as watched'), pick('seenAt', 'Counts as watched', [1, 50, 75, 90], (v) => (v === 1 ? 'When it starts' : `After ${v}%`)), button('set', '', () => sure('Forget every video you marked as watched or not watched?', 'Forget', () => { for (const k of Object.keys(marks)) delete marks[k]; saveNow(); applied('hideSubs'); toast('Marks cleared'); }), el('span', {}, 'Clear my watched marks', el('small', {}, 'They are kept only on this phone. Your YouTube history stays.'))),
-          el('h2', { className: 'hd' }, 'Ratings'), sw('dislikes', 'Dislike count', 'On the video page'), sw('bars', 'Rating bars', 'Under thumbnails: blue is likes, grey is dislikes'), el('p', { className: 'mm', style: 'padding:0 16px 8px;display:block' }, 'Estimates from ', el('a', { className: 'a', href: 'https://returnyoutubedislike.com/', target: '_blank', rel: 'noopener noreferrer' }, 'Return YouTube Dislike'), '. It gets the ids of the videos shown, not your account.'),
+          el('h2', { className: 'hd' }, 'Ratings'), sw('dislikes', 'Dislike count', 'On the video page'), sw('bars', 'Rating bars', 'On top of thumbnails: blue is likes, grey is dislikes'), el('p', { className: 'mm', style: 'padding:0 16px 8px;display:block' }, 'Estimates from ', el('a', { className: 'a', href: 'https://returnyoutubedislike.com/', target: '_blank', rel: 'noopener noreferrer' }, 'Return YouTube Dislike'), '. It gets the ids of the videos shown, not your account.'),
           el('h2', { className: 'hd' }, 'What keeps you here'), sw('autoplay', 'Autoplay', 'Start a suggested video when one ends. Playlists and your queue always continue.'), sw('endless', 'Endless Home', 'Off: Home stops after a few pages, with a button for more'),
           el('h2', { className: 'hd' }, 'Player'), pick('step', 'Double tap skips', [5, 10, 15, 20, 30, 60], (v) => `${v} seconds`), pick('speed', 'Normal speed', [.75, 1, 1.25, 1.5, 1.75, 2], (v) => `${v}×`), button('set', '', gestures, el('span', {}, 'All gestures'), icon('right', 18)),
           el('h2', { className: 'hd' }, 'More'), button('set', '', () => { store.set('searches', []); toast('Search history on this phone cleared'); }, el('span', {}, 'Clear recent searches', el('small', {}, 'Only the ones kept on this phone'))), button('set', '', () => original(true), el('span', {}, 'YouTube’s own page', el('small', {}, 'For account settings, uploads and anything missing here'))),
@@ -825,15 +804,14 @@ html[data-my-youtube-small] #movie_player .caption-window { display: none !impor
     if (!r.list.length) return [note('No new videos', 'Subscribe to channels and their videos show here.')];
     return feedNodes(s);
   }
-  const groupNow = (s) => (s.full && groups.find((g) => g.id === s.group)) || null;
   const hiding = (s) => (s.hide === undefined ? (s.feed === 'home' ? prefs.hideHome : prefs.hideSubs) : s.hide);
-  const inGroup = (s, it) => { const g = groupNow(s); return !g || g.ch.includes(it.byId); };
-  const visible = (s, it) => it.kind === 'head' || ((prefs.upcoming || !it.soon) && inGroup(s, it) && !(hiding(s) && isSeen(it)));
+  const visible = (s, it) => it.kind === 'head' || ((prefs.upcoming || !it.soon) && !(hiding(s) && isSeen(it)) && !(s.inRow && s.inRow.has(it.id)));
   function feedNodes(s) {
     s.sec = null; s.toolBox = s.feed === 'subs' ? el('div', { className: 'tools' }) : null; s.resumeBox = prefs.resume && s.name === 'home' && !s.pick ? el('div') : null;
+    s.inRow = s.resumeBox && s.feed === 'home' ? new Set(unfinished().map((i) => i.id)) : null; // not twice on one page
     if (s.toolBox) tools(s); if (s.resumeBox) fillResume(s);
     const l = cards(s, s.items); if (!l.length) s.dry += 1;
-    return [s.resumeBox, s.who && s.who.length && !groupNow(s) ? el('div', { className: 'faces' }, s.who.map((c) => button('', c.name || 'Channel', () => openChannel(c.id, c.name), avatar(c.avatar))), button('all', '', () => push({ name: 'channels' }), 'All')) : null, s.toolBox, ...l];
+    return [s.resumeBox, s.who && s.who.length ? el('div', { className: 'faces' }, s.who.map((c) => button('', c.name || 'Channel', () => openChannel(c.id, c.name), avatar(c.avatar))), button('all', '', () => push({ name: 'channels' }), 'All')) : null, s.toolBox, ...l];
   }
   function repaint(s, keepAt, dry) { const at = s.sc.scrollTop; s.dry = dry || 0; s.bar.classList.remove('up'); s.sc.replaceChildren(...feedNodes(s).filter(Boolean)); s.sc.scrollTop = keepAt ? at : 0; if (shown === s) grow(); }
   function moreCards(s, r) {
@@ -865,7 +843,7 @@ html[data-my-youtube-small] #movie_player .caption-window { display: none !impor
   }
   function tools(s) {
     if (!s.toolBox) return;
-    const l = s.items.filter((i) => i.kind === 'video' && inGroup(s, i)), n = l.filter(isSeen).length, on = hiding(s), left = l.filter((i) => !isSeen(i) && !i.live && !i.soon);
+    const l = s.items.filter((i) => i.kind === 'video'), n = l.filter(isSeen).length, on = hiding(s), left = l.filter((i) => !isSeen(i) && !i.live && !i.soon);
     s.toolBox.replaceChildren(el('span', {}, n ? (on ? `${n} watched hidden` : `${n} watched`) : '', n ? button('', '', () => { s.hide = !on; repaint(s); }, on ? 'Show' : 'Hide') : null), ...(left.length ? [button('', '', () => {
       left.forEach((i) => setMark(i.id, true)); repaint(s, false, 99);
       toast(`${left.length} marked as watched`, 'Undo', () => { left.forEach((i) => { delete marks[i.id]; }); saveSoon(); repaint(s); });
@@ -875,11 +853,10 @@ html[data-my-youtube-small] #movie_player .caption-window { display: none !impor
   // Says so when there is nothing new left, instead of digging through old pages.
   function caughtUp(s) {
     if (!s.items.length) return !s.next;
-    const end = !s.next, dry = s.dry >= (groupNow(s) ? 6 : 3);
+    const end = !s.next, dry = s.dry >= 3;
     if (!end && !dry) return false;
     if ((dry || !s.sc.querySelector('.card')) && !s.sc.querySelector('.stop')) {
-      const g = groupNow(s), empty = g && !g.ch.length;
-      s.sc.append(el('div', { className: 'note stop' }, el('b', {}, empty ? 'No channels yet' : 'You’re all caught up'), el('p', {}, empty ? `Choose which channels belong in ${g.name}.` : 'No new videos to watch here.'), empty ? button('pill white', '', () => push({ name: 'group', id: g.id }), 'Choose channels') : end ? null : button('pill', '', () => { s.dry = 0; s.sc.querySelector('.stop').remove(); grow(true); }, 'Look further back')));
+      s.sc.append(el('div', { className: 'note stop' }, el('b', {}, 'You’re all caught up'), el('p', {}, 'No new videos to watch here.'), end ? null : button('pill', '', () => { s.dry = 0; s.sc.querySelector('.stop').remove(); grow(true); }, 'Look further back')));
     }
     return end || dry;
   }
@@ -902,15 +879,6 @@ html[data-my-youtube-small] #movie_player .caption-window { display: none !impor
     const show = () => { const l = unfinished(), key = l.map((i) => i.id + pctOf(i)).join(); if (s.resumeBox.dataset.k === key) return; s.resumeBox.dataset.k = key; s.resumeBox.replaceChildren(...(l.length ? [el('h2', { className: 'hd' }, 'Continue watching'), el('div', { className: 'side' }, l.map((it) => { const n = button('cont', '', () => open1(it), rateIt(el('span', { className: 'th' }, thumb(it, 320)), it), el('span', { className: 'tt' }, it.title), el('span', { className: 'mm' }, it.by)); onHold(n, () => menu(it, n)); return n; }))] : [])); };
     show(); sync().then(() => { if (s.resumeBox) show(); });
   }
-  // --- groups ---
-  function groupChips(s) {
-    const use = (id) => { s.group = id; bar(s); if (s.done && s.items) repaint(s); };
-    return chipRow([{ title: 'All', on: !groupNow({ ...s, full: true }), run: () => use('') }, ...groups.map((g) => ({ title: g.name, on: g.id === s.group, more: g.id === s.group, run: () => (g.id === s.group ? editGroup(g, s) : use(g.id)) })), { title: groups.length ? '+' : '+ New group', run: () => newGroup() }]);
-  }
-  const newGroup = (ch) => ask('New group', 'Tech, News, Cooking…', 'Create', (name) => { const g = { id: 'g' + Date.now(), name, ch: ch ? [ch] : [] }; groups.push(g); saveGroups(); if (ch) { toast(`Added to ${name}`); return; } stacks.subs[0].group = g.id; saveGroups(); push({ name: 'group', id: g.id }); });
-  const editGroup = (g, s) => sheet(g.name, [{ title: 'Choose channels', icon: 'user', value: String(g.ch.length), run: () => push({ name: 'group', id: g.id }) }, { title: 'Rename', icon: 'edit', run: () => ask('Rename group', 'Name', 'Save', (name) => { g.name = name; saveGroups(); }, g.name) },
-    { title: 'Delete group', icon: 'trash', run: () => sure(`Delete the group "${g.name}"? You stay subscribed.`, 'Delete', () => { groups = groups.filter((x) => x !== g); s.group = ''; saveGroups(); repaint(s); }) }]);
-  const groupsOf = (id, name) => sheet(`Groups for ${name}`, [...groups.map((g) => { const on = g.ch.includes(id); return { title: g.name, on, run: () => { g.ch = on ? g.ch.filter((x) => x !== id) : [...g.ch, id]; saveGroups(); toast(on ? `Removed from ${g.name}` : `Added to ${g.name}`); } }; }), { title: 'New group', icon: 'plus', run: () => newGroup(id) }]);
   let suggestTurn = 0;
   async function suggest(s, q) {
     const mine = suggestTurn += 1, line = (t, old) => el('div', { className: 'sg' }, button('', '', () => s.run(t), icon(old ? 'history' : 'search', 22), t), old ? iconButton('close', `Forget ${t}`, () => { store.set('searches', store.get('searches', []).filter((x) => x !== t)); suggest(s, q); }, '', 18) : iconButton('arrow', `Use ${t}`, () => s.fill(t), '', 20));
@@ -1071,7 +1039,7 @@ html[data-my-youtube-small] #movie_player .caption-window { display: none !impor
   function geometry() {
     const W = innerWidth, H = innerHeight;
     if (P.wide) { G.rot = H > W && ratio() > 1; G.w = G.rot ? H : W; G.h = G.rot ? W : H; } else { G.rot = false; G.w = W; G.h = Math.round(clamp(W / ratio(), W * 9 / 16, H * .56)); }
-    const navH = nav.offsetHeight; G.y1 = safe.t; G.y0 = H - navH - 60; G.s0 = 60 / Math.round(W * 9 / 16); if (!P.wide && G.h * G.s0 > 60) G.s0 = 60 / G.h;
+    const navH = nav.offsetHeight; G.y1 = safe.t; G.y0 = H - navH - 60; G.s0 = 58 / Math.round(W * 9 / 16); if (!P.wide && G.h * G.s0 > 58) G.s0 = 58 / G.h; // the last 2 px are for the line
   }
   function place() {
     if (P.mode === 'none') return;
@@ -1113,11 +1081,11 @@ html[data-my-youtube-small] #movie_player .caption-window { display: none !impor
   const ui = {};
   ui.play = iconButton('play', 'Play', () => { toggle(); }, 'big', 36, true); ui.prev = iconButton('prev', 'Previous', () => previous(), '', 28, true); ui.next = iconButton('next', 'Next', () => following(true), '', 28, true);
   ui.full = iconButton('full', 'Full screen', () => setWide(!P.wide), '', 22); ui.cc = iconButton('cc', 'Subtitles', () => captions(), '', 24); ui.gear = iconButton('settings', 'Playback settings', () => settings(), '', 24); ui.down = iconButton('down', 'Make small', () => (P.wide ? setWide(false) : shrink()), '', 26);
-  ui.time = el('span'); ui.all = el('i'); ui.chapter = button('', 'Chapters', () => { if (P.wide) setWide(false); chaptersPanel(); }); ui.name = el('p');
-  ui.track = el('div', { className: 'tr' }); ui.knob = el('div', { className: 'kn' }); ui.seek = el('div', { className: 'seek', role: 'slider', 'aria-label': 'Position in the video', tabIndex: 0 }, ui.track, ui.knob);
+  ui.pip = iconButton('pip', 'Picture in picture', () => floating(), '', 24); ui.time = el('span'); ui.all = el('i'); ui.chapter = button('', 'Chapters', () => { if (P.wide) setWide(false); chaptersPanel(); }); ui.name = el('p');
+  ui.track = el('div', { className: 'tr' }); ui.buf = el('b'); ui.done = el('i'); ui.knob = el('div', { className: 'kn' }); ui.seek = el('div', { className: 'seek', role: 'slider', 'aria-label': 'Position in the video', tabIndex: 0 }, ui.track, ui.knob);
   ui.tipPic = el('div'); ui.tipName = el('small'); ui.tipTime = el('span'); ui.tip = el('div', { id: 'tip' }, ui.tipPic, ui.tipName, ui.tipTime);
   ui.fx = el('div', { id: 'fx' }); ui.msg = el('div', { id: 'msg' });
-  const ctl = el('div', { id: 'ctl', hidden: true }, ui.msg, el('div', { className: 'ui' }, el('div', { className: 'top' }, ui.down, ui.name, ui.cc, ui.gear), el('div', { className: 'mid' }, ui.prev, ui.play, ui.next), el('div', { className: 'low' }, el('span', {}, ui.time, ' / ', ui.all), el('span', { className: 'cap' }, ui.chapter), ui.full)), el('div', { id: 'load', className: 'spin' }), ui.fx, ui.tip, ui.seek);
+  const ctl = el('div', { id: 'ctl', hidden: true }, ui.msg, el('div', { className: 'ui' }, el('div', { className: 'top' }, ui.down, ui.name, ui.cc, ui.pip, ui.gear), el('div', { className: 'mid' }, ui.prev, ui.play, ui.next), el('div', { className: 'low' }, el('span', {}, ui.time, ' / ', ui.all), el('span', { className: 'cap' }, ui.chapter), ui.full)), el('div', { id: 'load', className: 'spin' }), ui.fx, ui.tip, ui.seek);
   ui.sTitle = el('span', { className: 'tt' }); ui.sBy = el('span', { className: 'mm' }); ui.sPlay = iconButton('play', 'Play', () => toggle(), '', 28, true); ui.sLine = el('i'); ui.sGap = el('span');
   const strip = el('div', { id: 'strip', hidden: true }, ui.sGap, el('div', { className: 'tx' }, ui.sTitle, ui.sBy), ui.sPlay, iconButton('close', 'Close', () => closePlayer(), '', 24), el('span', { className: 'line' }, ui.sLine));
   const page = el('div', { id: 'page' }), gap = el('div', { className: 'gap' }), watch = el('div', { id: 'watch', hidden: true }, gap, page);
@@ -1125,7 +1093,7 @@ html[data-my-youtube-small] #movie_player .caption-window { display: none !impor
   let hideTimer = 0, since = 0;
   function controls(on, stay) {
     clearTimeout(hideTimer); clearTimeout(ui.live);
-    ctl.classList.toggle('on', !!on);
+    ctl.classList.toggle('on', !!on); html.toggleAttribute('data-my-youtube-ctl', !!on);
     // The buttons only listen a moment later, so the second of two quick taps still means "skip".
     if (on) { since = Date.now(); ui.live = setTimeout(() => ctl.classList.add('live'), 330); tick(); if (!stay) hideTimer = setTimeout(() => { if (call('getPlayerState') === 1 && !scrub.on) controls(false); else controls(true, true); }, 3200); } else ctl.classList.remove('live');
   }
@@ -1134,6 +1102,16 @@ html[data-my-youtube-small] #movie_player .caption-window { display: none !impor
     if (over1) { over1 = false; seek(0); call('playVideo'); tick(); return; }
     if (call('getPlayerState') === 1) { call('pauseVideo'); controls(P.p > .9, true); } else { call('playVideo'); if (P.p > .9) controls(true); }
     setTimeout(tick, 60);
+  }
+  // Picture in picture. The iPhone allows it only straight from a tap, so it cannot start by itself when you leave.
+  function floating() {
+    const v = vid(), no = () => toast('Picture in picture does not work here'); if (!v) return;
+    try {
+      v.removeAttribute('disablepictureinpicture');
+      if (v.webkitSupportsPresentationMode && v.webkitSupportsPresentationMode('picture-in-picture')) v.webkitSetPresentationMode(v.webkitPresentationMode === 'picture-in-picture' ? 'inline' : 'picture-in-picture');
+      else if (document.pictureInPictureElement) document.exitPictureInPicture();
+      else if (v.requestPictureInPicture) v.requestPictureInPicture().catch(no); else no();
+    } catch (e) { no(); }
   }
   const seek = (t) => { over1 = false; call('seekTo', t, true); setTimeout(tick, 30); };
 
@@ -1212,14 +1190,14 @@ html[data-my-youtube-small] #movie_player .caption-window { display: none !impor
   // --- the red line ---
   const scrub = {
     on: false, from: 0, at: 0,
-    begin(t) { this.on = true; this.from = this.at = t; ctl.classList.add('drag'); clearTimeout(hideTimer); board(); },
+    begin(t) { this.on = true; this.from = this.at = t; ctl.classList.add('drag'); html.setAttribute('data-my-youtube-drag', ''); clearTimeout(hideTimer); board(); },
     to(t) {
       const d = total(); this.at = clamp(t, 0, d);
       const x = d ? this.at / d : 0, c = chapterAt(this.at), wide = ui.tipPic.offsetWidth || 160, bar = ui.seek.offsetWidth, left = ui.seek.offsetLeft;
       paint(this.at); put(ui.tipTime, time(this.at)); put(ui.tipName, c ? c.title : ''); frameAt(this.at);
       ui.tip.style.transform = `translateX(${clamp(left + bar * x - wide / 2, 8, G.w - wide - 8)}px)`;
     },
-    end(cancel) { this.on = false; ctl.classList.remove('drag'); if (!cancel) seek(this.at); if (ctl.classList.contains('on')) controls(true); tick(); },
+    end(cancel) { this.on = false; ctl.classList.remove('drag'); html.removeAttribute('data-my-youtube-drag'); if (!cancel) seek(this.at); if (ctl.classList.contains('on')) controls(true); tick(); },
   };
   const barAt = (x) => { const r = ui.seek.offsetWidth || 1; return clamp((x - ui.seek.offsetLeft) / r, 0, 1) * total(); };
   follow(ui.seek, { own: true, map: local, down: (x) => { if (!total() || isLive()) return; scrub.begin(now()); scrub.to(barAt(x)); }, claim: () => true, begin: () => scrub.on, move: (dx, dy, a) => scrub.to(barAt(a.x + dx)), end: () => {}, off: () => { if (scrub.on) scrub.end(true); }, up: (s, x, y, e) => { if (e.cancelable) e.preventDefault(); if (scrub.on) scrub.end(e.type === 'touchcancel'); } });
@@ -1234,11 +1212,9 @@ html[data-my-youtube-small] #movie_player .caption-window { display: none !impor
   let trackKey = '';
   function paint(t) {
     const d = total(), l = (info || {}).chapters || [], key = `${(cur || {}).id}${l.length}${Math.round(d)}`;
-    if (key !== trackKey) { trackKey = key; const list = l.length && d ? l : [{ at: 0 }]; ui.track.replaceChildren(...list.map((c, i) => { const n = el('span', { style: `flex:${Math.max(.001, ((list[i + 1] || { at: d || 1 }).at - c.at))} 0 0` }, el('b'), el('i')); n.a = c.at; n.z = (list[i + 1] || { at: d || 1 }).at; return n; })); }
+    if (key !== trackKey) { trackKey = key; ui.track.replaceChildren(ui.buf, ui.done, ...(d ? l.slice(1).map((c) => el('u', { style: `left:${c.at / d * 100}%` })) : [])); }
     const v = vid(); let buf = 0; try { for (let i = 0; i < v.buffered.length; i += 1) if (v.buffered.start(i) <= t + 1) buf = Math.max(buf, v.buffered.end(i)); } catch (e) { /* nothing loaded */ }
-    const part = (n, x) => clamp((x - n.a) / ((n.z - n.a) || 1), 0, 1);
-    for (const n of ui.track.children) { n.lastChild.style.transform = `scaleX(${isLive() ? 1 : part(n, t)})`; n.firstChild.style.transform = `scaleX(${part(n, buf)})`; }
-    const x = d ? clamp(t / d, 0, 1) : 0; ui.knob.style.left = x * 100 + '%'; ui.sLine.style.transform = `scaleX(${x})`; ui.seek.setAttribute('aria-valuetext', time(t));
+    const x = d ? clamp(t / d, 0, 1) : 0; ui.knob.style.left = x * 100 + '%'; ui.done.style.width = (isLive() ? 100 : x * 100) + '%'; ui.buf.style.width = (d ? clamp(buf / d, 0, 1) * 100 : 0) + '%'; ui.sLine.style.transform = `scaleX(${x})`; ui.seek.setAttribute('aria-valuetext', time(t));
   }
   // Small pictures from the video while you scrub, from the sheets YouTube makes for its own player.
   let sheets = null;
@@ -1293,7 +1269,7 @@ html[data-my-youtube-small] #movie_player .caption-window { display: none !impor
       q.length > 1 && { title: 'Quality', icon: 'quality', value: qName(call('getPlaybackQuality')), run: () => sheet('Quality', [{ title: 'Auto', run: () => call('setPlaybackQualityRange', 'auto', 'auto') }, ...q.map((x) => ({ title: qName(x), on: x === call('getPlaybackQuality'), run: () => { call('setPlaybackQualityRange', x, x); call('setPlaybackQuality', x); } }))]) },
       { title: 'Subtitles', icon: 'cc', run: captions }, tracks().length > 0 && { title: 'Transcript', icon: 'text', run: transcriptPanel }, { title: 'Repeat this video', icon: 'loop', on: loop, run: () => { loop = !loop; toast(loop ? 'Repeat is on' : 'Repeat is off'); } },
       { title: 'Autoplay', icon: 'list', on: prefs.autoplay, run: () => { setPref('autoplay', !prefs.autoplay); toast(prefs.autoplay ? 'Autoplay is on' : 'Autoplay is off'); } },
-      { title: 'Sleep timer', icon: 'moon', value: sleepName(), run: pickSleep }, { title: 'iPhone player', icon: 'pip', value: 'Picture in picture, AirPlay', run: () => { const v = vid(); try { (v.webkitEnterFullscreen || v.requestFullscreen).call(v); } catch (e) { toast('Start the video first'); } } },
+      { title: 'Sleep timer', icon: 'moon', value: sleepName(), run: pickSleep }, { title: 'iPhone player', icon: 'full', value: 'AirPlay', run: () => { const v = vid(); try { (v.webkitEnterFullscreen || v.requestFullscreen).call(v); } catch (e) { toast('Start the video first'); } } },
     ]);
   }
   const qName = (q) => ({ highres: '4320p', hd2880: '2880p', hd2160: '2160p', hd1440: '1440p', hd1080: '1080p', hd720: '720p', large: '480p', medium: '360p', small: '240p', tiny: '144p' }[q] || 'Auto');
@@ -1364,7 +1340,7 @@ html[data-my-youtube-small] #movie_player .caption-window { display: none !impor
     let l; try { l = await transcript(t); } catch (e) { if (panel === p) rows.replaceChildren(note('Could not load the transcript', e.message, button('pill', '', () => transcriptPanel(t), 'Try again'))); return; }
     if (panel !== p || cur !== c) return;
     if (!l.length) { rows.replaceChildren(note('', 'The transcript is empty.')); return; }
-    const nodes = l.map((x) => button('tr', '', () => { seek(x.at); call('playVideo'); touched = 0; }, el('small', {}, time(x.at)), el('span', {}, x.text)));
+    const nodes = l.map((x) => button('say', '', () => { seek(x.at); call('playVideo'); touched = 0; }, el('small', {}, time(x.at)), el('span', {}, x.text)));
     let touched = 0, on = -1; rows.replaceChildren(...nodes);
     const none = el('p', { className: 'mm', style: 'padding:16px' }, 'Not said in this video.');
     input.addEventListener('input', () => {
