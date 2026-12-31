@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         My Music
 // @namespace    my-music
-// @version      0.6.0
+// @version      0.6.1
 // @description  A dark, full-screen interface on top of YouTube Music
 // @match        https://music.youtube.com/*
 // @run-at       document-start
@@ -13,7 +13,7 @@
 // Draws its own screens. Login, data, queue and sound stay with the YouTube Music page underneath.
 function myMusic() {
   'use strict';
-  const VERSION = '0.6.0';
+  const VERSION = '0.6.1';
   if (document.documentElement.hasAttribute('data-my-music')) return; // already running
   document.documentElement.setAttribute('data-my-music', VERSION);
 
@@ -370,7 +370,7 @@ h2 { font-size: 20px; line-height: 24px; font-weight: 700; padding: 28px 16px 12
     node.addEventListener('touchstart', (e) => {
       if (h.own) e.stopPropagation();
       if (e.touches.length > 1) { if (a && a.on) h.end(0, 0, 0, 0); a = null; return; }
-      const t = e.touches[0]; a = { x: t.clientX, y: t.clientY, px: t.clientX, py: t.clientY, pt: e.timeStamp, vx: 0, vy: 0, dx: 0, dy: 0, axis: '', on: false };
+      const t = e.touches[0]; a = { x: t.clientX, y: t.clientY, px: t.clientX, py: t.clientY, t0: e.timeStamp, pt: e.timeStamp, vx: 0, vy: 0, dx: 0, dy: 0, axis: '', on: false };
       if (h.down) h.down(t.clientX, t.clientY);
     }, { passive: true });
     node.addEventListener('touchmove', (e) => {
@@ -394,7 +394,7 @@ h2 { font-size: 20px; line-height: 24px; font-weight: 700; padding: 28px 16px 12
       const b = a; a = null;
       if (e.timeStamp - b.pt > 90) b.vx = b.vy = 0; // held still before letting go
       if (b.on) { if (e.cancelable) e.preventDefault(); h.end(e.type === 'touchcancel' ? 0 : b.dx, e.type === 'touchcancel' ? 0 : b.dy, b.vx, b.vy); }
-      if (h.up) h.up(!b.axis && e.type === 'touchend', b.x, b.y, e);
+      if (h.up) h.up(e.type === 'touchend' && (!b.axis || (!!h.slop && Math.hypot(b.dx, b.dy) < h.slop && e.timeStamp - b.t0 < 280)), b.x, b.y, e);
     };
     node.addEventListener('touchend', up); node.addEventListener('touchcancel', up);
   }
@@ -914,24 +914,26 @@ html[data-my-music-video] #movie_player > :not(.html5-video-container) { display
   const jump = { n: 0, at: 0, side: 0, to: 0, timer: 0 };
   function skip(side) {
     const d = call('getDuration') || 0;
-    if (jump.side !== side || Date.now() - jump.at > 700) { jump.n = 0; jump.to = call('getCurrentTime') || 0; }
+    if (jump.side !== side || Date.now() - jump.at > 800) { jump.n = 0; jump.to = call('getCurrentTime') || 0; }
     jump.side = side; jump.at = Date.now(); jump.n += 1;
     jump.to = Math.max(0, Math.min(d ? d - 1 : 1e9, jump.to + side * 10));
     call('seekTo', jump.to, true);
-    effect(el('div', { className: 'side ' + (side < 0 ? 'l' : 'r') }, icon(side < 0 ? 'rewind' : 'forward', 28), `${jump.n * 10} seconds`));
+    effect(el('div', { className: 'side ' + (side < 0 ? 'l' : 'r') }, icon(side < 0 ? 'rewind' : 'forward', 34), `${side < 0 ? '-' : '+'}${jump.n * 10} seconds`));
     tick();
   }
+  // The wait is counted from lifting the finger to touching again, so unhurried double taps count too.
   function tap(x) {
-    const side = x < innerWidth / 2 ? -1 : 1, t = Date.now();
-    if (t - jump.at < 700 && jump.side === side) { skip(side); return; } // already skipping
-    if (jump.timer) { clearTimeout(jump.timer); jump.timer = 0; skip(side); return; }
-    jump.timer = setTimeout(() => { jump.timer = 0; const on = call('getPlayerState') === 1; toggle(); effect(el('div', { className: 'mid' }, icon(on ? 'pause' : 'play', 28))); }, 260);
+    const side = x < innerWidth / 2 ? -1 : 1, twice = jump.twice;
+    jump.twice = false;
+    if (twice || (Date.now() - jump.at < 800 && jump.side === side)) { skip(side); return; }
+    clearTimeout(jump.timer);
+    jump.timer = setTimeout(() => { jump.timer = 0; const on = call('getPlayerState') === 1; toggle(); effect(el('div', { className: 'mid' }, icon(on ? 'pause' : 'play', 28))); }, 300);
   }
   let hold = 0, fast = false;
   const slow = () => { clearTimeout(hold); if (fast) { fast = false; call('setPlaybackRate', 1); const f = layer.querySelector('#fx'); if (f) f.remove(); return true; } return false; };
   const touches = {
-    own: true,
-    down: () => { clearTimeout(hold); if (videoAt) hold = setTimeout(() => { if (call('getPlayerState') !== 1) return; fast = true; call('setPlaybackRate', 2); effect(el('div', { className: 'fast' }, '2× speed')); }, 500); },
+    own: true, slop: 26,
+    down: () => { jump.twice = !!jump.timer; clearTimeout(jump.timer); jump.timer = 0; clearTimeout(hold); if (videoAt) hold = setTimeout(() => { if (call('getPlayerState') !== 1) return; fast = true; call('setPlaybackRate', 2); effect(el('div', { className: 'fast' }, '2× speed')); }, 500); },
     moved: () => { if (!fast) clearTimeout(hold); },
     claim: () => true,
     begin: (ax, dx) => !fast && (ax === 'y' || (!root.classList.contains('video') && dx !== 0)),
