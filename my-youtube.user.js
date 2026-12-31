@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         My YouTube
 // @namespace    my-youtube
-// @version      0.1.1
+// @version      0.2.0
 // @description  An app-like interface on top of the YouTube website, without the distractions
 // @match        https://m.youtube.com/*
 // @run-at       document-start
@@ -13,7 +13,7 @@
 // Draws its own screens. Login, data and playback stay with the YouTube page underneath.
 function myYouTube() {
   'use strict';
-  const VERSION = '0.1.1', html = document.documentElement;
+  const VERSION = '0.2.0', html = document.documentElement;
   if (html.hasAttribute('data-my-youtube')) return; // already running
   html.setAttribute('data-my-youtube', VERSION);
 
@@ -329,7 +329,7 @@ svg { display: block; flex: none; } img { display: block; -webkit-user-drag: non
 #page { position: absolute; left: 0; right: 0; bottom: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: none; padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
 .wt { display: block; width: 100%; padding: 12px 12px 0; } .wt h1 { font-size: 18px; line-height: 25px; font-weight: 700; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; } .wt p { font-size: 12px; line-height: 18px; color: var(--dim); margin-top: 4px; } .wt p b { color: var(--fg); font-weight: 500; }
 .own { display: flex; align-items: center; padding: 12px; gap: 12px; } .own > button:first-child { flex: 1; display: flex; align-items: center; gap: 12px; min-width: 0; } .own .nm { font-weight: 500; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .own small { color: var(--dim); font-size: 12px; margin-left: 8px; font-weight: 400; }
-.acts { display: flex; gap: 8px; overflow-x: auto; padding: 0 12px 12px; scrollbar-width: none; overscroll-behavior-x: contain; } .acts::-webkit-scrollbar, .faces::-webkit-scrollbar { display: none; } .acts .pill { font-size: 13px; } .two { padding: 0; gap: 0; } .two button { height: 36px; padding: 0 12px; display: flex; align-items: center; gap: 6px; } .two button + button { border-left: 1px solid #4a4a4a; } .two .on path { fill: currentColor; }
+.acts { display: flex; gap: 8px; overflow-x: auto; padding: 0 12px 12px; scrollbar-width: none; overscroll-behavior-x: contain; } .acts::-webkit-scrollbar, .faces::-webkit-scrollbar { display: none; } .acts .pill { font-size: 13px; flex: 1; } .acts .two button:first-child { flex: 1; justify-content: center; } .two { padding: 0; gap: 0; } .two button { height: 36px; padding: 0 12px; display: flex; align-items: center; gap: 6px; } .two button + button { border-left: 1px solid #4a4a4a; } .two .on path { fill: currentColor; }
 .tease { display: block; width: calc(100% - 24px); margin: 0 12px 16px; background: var(--chip); border-radius: 12px; padding: 10px 12px; } .tease b { font-weight: 700; } .tease em { font-style: normal; color: var(--dim); margin-left: 6px; } .tease p { font-size: 13px; line-height: 18px; margin-top: 4px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 #queue { display: flex; width: calc(100% - 24px); margin: 0 12px 16px; border-radius: 12px; background: #1f2b38; padding: 10px 12px; align-items: center; gap: 12px; } #queue span { flex: 1; min-width: 0; } #queue b, #queue small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; } #queue small { color: var(--dim); }
 .panel { position: absolute; left: 0; right: 0; bottom: 0; background: #181818; border-radius: 12px 12px 0 0; z-index: 2; transform: translateY(105%); transition: transform .28s var(--ease); display: flex; flex-direction: column; } .panel.open { transform: none; }
@@ -346,7 +346,6 @@ svg { display: block; flex: none; } img { display: block; -webkit-user-drag: non
 #ctl .top { position: absolute; left: var(--l, 4px); right: var(--r, 4px); top: var(--t, 2px); display: flex; align-items: center; } #ctl .top p { flex: 1; font-size: 16px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 8px; } #ctl:not(.wide) .top p { visibility: hidden; }
 #ctl .mid { position: absolute; left: 0; right: 0; top: 50%; height: 0; display: flex; justify-content: center; align-items: center; gap: 36px; } #ctl .mid .ib { width: 52px; height: 52px; border-radius: 26px; background: rgba(0,0,0,.3); } #ctl .mid .big { width: 64px; height: 64px; border-radius: 32px; } #ctl .mid [disabled] { opacity: .3; }
 #ctl .low { position: absolute; left: calc(var(--l, 4px) + 8px); right: var(--r, 4px); bottom: calc(var(--b, 0px) + 8px); display: flex; align-items: center; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; } #ctl .low .cap { flex: 1; min-width: 0; padding: 0 8px; } #ctl .low .cap button { max-width: 100%; height: 40px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #ctl .low span i { font-style: normal; opacity: .7; }
-.auto { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; } .auto i { width: 34px; height: 16px; border-radius: 8px; background: rgba(255,255,255,.4); position: relative; } .auto i::after { content: ''; position: absolute; left: -1px; top: -2px; width: 20px; height: 20px; border-radius: 10px; background: #717171 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='white'%3E%3Cpath d='M7 6h2v8H7zM11 6h2v8h-2z'/%3E%3C/svg%3E"); transition: transform .15s; } .auto[aria-checked="true"] i::after { transform: translateX(16px); background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%230f0f0f'%3E%3Cpath d='M8 6l6 4-6 4z'/%3E%3C/svg%3E"); }
 .seek { position: absolute; left: var(--l0, 0px); right: var(--r0, 0px); bottom: calc(var(--b, 0px) - 10px); height: 24px; pointer-events: none; touch-action: none; } #ctl.mini .seek, #ctl.wide:not(.on):not(.drag) .seek { display: none; } #ctl.drag .seek { pointer-events: auto; }
 .seek .tr { position: absolute; left: 0; right: 0; top: 11px; height: 2px; display: flex; gap: 2px; transition: transform .12s; } .seek .tr span { background: rgba(255,255,255,.3); position: relative; overflow: hidden; height: 100%; } .seek .tr b { position: absolute; inset: 0; background: rgba(255,255,255,.35); transform-origin: 0 0; transform: scaleX(0); } .seek .tr i { position: absolute; inset: 0; } #ctl.on .seek .tr, #ctl.drag .seek .tr { transform: scaleY(1.6); } #ctl.drag .seek .tr { transform: scaleY(2.4); }
 .seek .kn { position: absolute; left: 0; top: 5px; width: 14px; height: 14px; margin-left: -7px; border-radius: 7px; background: var(--red); opacity: 0; } #ctl.on .seek .kn, #ctl.drag .seek .kn { opacity: 1; } #ctl.drag .seek .kn { width: 18px; height: 18px; margin: -2px 0 0 -9px; border-radius: 9px; }
@@ -548,7 +547,7 @@ html[data-my-youtube-small] #movie_player .caption-window { display: none !impor
   function stale(id) { for (const s of Object.values(stacks).flat()) if (s.name === 'you' || (id && s.id === id)) s.done = 0; if (shown && shown.name === 'you') load(shown, true); }
 
   const headOf = (title) => el('div', { className: 'row1 sub' }, iconButton('back', 'Back', goBack), el('h1', {}, title), iconButton('search', 'Search', () => search()));
-  const mainHead = (title) => el('div', { className: 'row1' }, title ? el('h1', {}, title) : el('div', { className: 'logo', role: 'heading', 'aria-level': 1 }, el('i', {}, icon('play', 13, true)), 'YouTube'), iconButton('search', 'Search', () => search()), iconButton('settings', 'Settings', () => push({ name: 'settings' })));
+  const mainHead = (title) => el('div', { className: 'row1' }, title ? el('h1', {}, title) : el('div', { className: 'logo', role: 'heading', 'aria-level': 1 }, el('i', {}, icon('play', 13, true)), 'YouTube'), iconButton('search', 'Search', () => search()), title === 'You' ? iconButton('settings', 'Settings', () => push({ name: 'settings' })) : null);
 
   // Each screen: head(s) gives the bar, body(s, add) fills the page. pages(): what to draw for each further part.
   const SCREENS = {
@@ -573,11 +572,10 @@ html[data-my-youtube-small] #movie_player .caption-window { display: none !impor
       head: () => [mainHead('You')], wait: waitRows, fresh: 10,
       async body() {
         const line = (i, title, run, sub) => button('set', '', run, icon(i), el('span', {}, title, sub && el('small', {}, sub)), icon('right', 18));
-        const rest = [el('div', { className: 'hr' }), line('settings', 'Settings', () => push({ name: 'settings' }), 'Shorts, comments, suggestions, autoplay'), line('page', 'YouTube’s own page', () => original(true))];
-        if (!signedIn()) return [signInNote('Then your playlists and Watch later show here.'), ...rest];
+        if (!signedIn()) return [signInNote('Then your playlists and Watch later show here.')];
         const mine = read(await browse('FEplaylist_aggregation', '', '/feed/playlists')).list.filter((i) => i.kind === 'list' && !/^(WL|LL)$/.test(i.id));
         return [line('clock', 'Watch later', () => openList({ id: 'WL', title: 'Watch later' }, true)), line('like', 'Liked videos', () => openList({ id: 'LL', title: 'Liked videos' })), line('user', 'Your channels', () => push({ name: 'channels' })), el('div', { className: 'hr' }),
-          el('div', { className: 'row1' }, el('h1', {}, 'Playlists'), iconButton('plus', 'New playlist', () => newPlaylist())), mine.length ? mine.map((it) => row(it, { mine: true })) : el('p', { className: 'mm', style: 'padding:0 12px 12px' }, 'No playlists yet.'), ...rest];
+          el('div', { className: 'row1' }, el('h1', {}, 'Playlists'), iconButton('plus', 'New playlist', () => newPlaylist())), mine.length ? mine.map((it) => row(it, { mine: true })) : el('p', { className: 'mm', style: 'padding:0 12px 12px' }, 'No playlists yet.')];
       },
     },
     channels: { head: () => [headOf('Your channels')], wait: waitRows, async body(s) { const r = read(await browse('FEchannels', '', '/feed/channels')); s.next = r.next; return draw(r.list.filter((i) => i.kind === 'channel')); } },
@@ -872,12 +870,11 @@ html[data-my-youtube-small] #movie_player .caption-window { display: none !impor
   const ui = {};
   ui.play = iconButton('play', 'Play', () => { toggle(); }, 'big', 36, true); ui.prev = iconButton('prev', 'Previous', () => previous(), '', 28, true); ui.next = iconButton('next', 'Next', () => following(true), '', 28, true);
   ui.full = iconButton('full', 'Full screen', () => setWide(!P.wide), '', 22); ui.cc = iconButton('cc', 'Subtitles', () => captions(), '', 24); ui.gear = iconButton('settings', 'Playback settings', () => settings(), '', 24); ui.down = iconButton('down', 'Make small', () => (P.wide ? setWide(false) : shrink()), '', 26);
-  ui.auto = button('auto', 'Autoplay', () => { setPref('autoplay', !prefs.autoplay); toast(prefs.autoplay ? 'Autoplay is on' : 'Autoplay is off'); tick(); }, el('i')); ui.auto.setAttribute('role', 'switch');
   ui.time = el('span'); ui.all = el('i'); ui.chapter = button('', 'Chapters', () => { if (P.wide) setWide(false); chaptersPanel(); }); ui.name = el('p');
   ui.track = el('div', { className: 'tr' }); ui.knob = el('div', { className: 'kn' }); ui.seek = el('div', { className: 'seek', role: 'slider', 'aria-label': 'Position in the video', tabIndex: 0 }, ui.track, ui.knob);
   ui.tipPic = el('div'); ui.tipName = el('small'); ui.tipTime = el('span'); ui.tip = el('div', { id: 'tip' }, ui.tipPic, ui.tipName, ui.tipTime);
   ui.fx = el('div', { id: 'fx' }); ui.msg = el('div', { id: 'msg' });
-  const ctl = el('div', { id: 'ctl', hidden: true }, ui.msg, el('div', { className: 'ui' }, el('div', { className: 'top' }, ui.down, ui.name, ui.auto, ui.cc, ui.gear), el('div', { className: 'mid' }, ui.prev, ui.play, ui.next), el('div', { className: 'low' }, el('span', {}, ui.time, ' / ', ui.all), el('span', { className: 'cap' }, ui.chapter), ui.full)), el('div', { id: 'load', className: 'spin' }), ui.fx, ui.tip, ui.seek);
+  const ctl = el('div', { id: 'ctl', hidden: true }, ui.msg, el('div', { className: 'ui' }, el('div', { className: 'top' }, ui.down, ui.name, ui.cc, ui.gear), el('div', { className: 'mid' }, ui.prev, ui.play, ui.next), el('div', { className: 'low' }, el('span', {}, ui.time, ' / ', ui.all), el('span', { className: 'cap' }, ui.chapter), ui.full)), el('div', { id: 'load', className: 'spin' }), ui.fx, ui.tip, ui.seek);
   ui.sTitle = el('span', { className: 'tt' }); ui.sBy = el('span', { className: 'mm' }); ui.sPlay = iconButton('play', 'Play', () => toggle(), '', 28, true); ui.sLine = el('i'); ui.sGap = el('span');
   const strip = el('div', { id: 'strip', hidden: true }, ui.sGap, el('div', { className: 'tx' }, ui.sTitle, ui.sBy), ui.sPlay, iconButton('close', 'Close', () => closePlayer(), '', 24), el('span', { className: 'line' }, ui.sLine));
   const page = el('div', { id: 'page' }), gap = el('div', { className: 'gap' }), watch = el('div', { id: 'watch', hidden: true }, gap, page);
@@ -1051,6 +1048,7 @@ html[data-my-youtube-small] #movie_player .caption-window { display: none !impor
       { title: 'Speed', icon: 'speed', value: rateName(r), run: () => sheet('Speed', [.25, .5, .75, 1, 1.25, 1.5, 1.75, 2].map((x) => ({ title: rateName(x), on: x === r, run: () => { call('setPlaybackRate', x); rate = x; } }))) },
       q.length > 1 && { title: 'Quality', icon: 'quality', value: qName(call('getPlaybackQuality')), run: () => sheet('Quality', [{ title: 'Auto', run: () => call('setPlaybackQualityRange', 'auto', 'auto') }, ...q.map((x) => ({ title: qName(x), on: x === call('getPlaybackQuality'), run: () => { call('setPlaybackQualityRange', x, x); call('setPlaybackQuality', x); } }))]) },
       { title: 'Subtitles', icon: 'cc', run: captions }, { title: 'Repeat this video', icon: 'loop', on: loop, run: () => { loop = !loop; toast(loop ? 'Repeat is on' : 'Repeat is off'); } },
+      { title: 'Autoplay', icon: 'list', on: prefs.autoplay, run: () => { setPref('autoplay', !prefs.autoplay); toast(prefs.autoplay ? 'Autoplay is on' : 'Autoplay is off'); } },
       { title: 'Sleep timer', icon: 'moon', value: sleepName(), run: pickSleep }, { title: 'iPhone player', icon: 'pip', value: 'Picture in picture, AirPlay', run: () => { const v = vid(); try { (v.webkitEnterFullscreen || v.requestFullscreen).call(v); } catch (e) { toast('Start the video first'); } } },
     ]);
   }
@@ -1076,7 +1074,7 @@ html[data-my-youtube-small] #movie_player .caption-window { display: none !impor
     ui.queueBox = el('div'); ui.rel = el('div');
     page.replaceChildren(button('wt', 'Description', aboutPanel, el('h1', {}, title), el('p', {}, dot([w.views || c.views, w.date || c.date]), ' ', el('b', {}, '…more'))),
       el('div', { className: 'own' }, button('', '', () => { if (byId) openChannel(byId, by); }, avatar(w.avatar || c.avatar), el('span', { className: 'nm' }, by, w.subs ? el('small', {}, w.subs) : null)), info && byId ? subscribeButton(byId, by, w.subscribed, true) : ''),
-      el('div', { className: 'acts' }, likes, button('pill', '', () => share(c.id), icon('share', 20), 'Share'), button('pill', '', () => saveTo(c), icon('save', 20), 'Save'), button('pill', '', () => later(c), icon('clock', 20), 'Watch later'), button('pill', '', settings, icon('speed', 20), 'Speed'), button('pill', '', pickSleep, icon('moon', 20), 'Sleep timer')),
+      el('div', { className: 'acts' }, likes, button('pill', '', () => share(c.id), icon('share', 20), 'Share'), button('pill', '', () => saveTo(c), icon('save', 20), 'Save')),
       ui.queueBox, ...(teaser ? [teaser] : []), ui.rel);
     drawQueue();
     if (!info) ui.rel.append(...(prefs.related ? waitCards() : []));
@@ -1149,8 +1147,8 @@ html[data-my-youtube-small] #movie_player .caption-window { display: none !impor
     const face1 = over1 ? 'replay' : on ? 'pause' : 'play';
     putIcon(ui.play, face1, { replay: 'Watch again', pause: 'Pause', play: 'Play' }[face1], 36, face1 !== 'replay'); putIcon(ui.sPlay, face1, { replay: 'Watch again', pause: 'Pause', play: 'Play' }[face1], 28, face1 !== 'replay');
     ctl.classList.toggle('busy', !over1 && (st === 3 || (st === -1 && Date.now() - asked < 6000)));
-    ui.prev.disabled = !past.length && t < 5; ui.next.disabled = !upNext() && !((info || {}).related || []).length;
-    ui.auto.setAttribute('aria-checked', String(prefs.autoplay)); ui.cc.style.color = (call('getOption', 'captions', 'track') || {}).languageCode ? '#fff' : 'rgba(255,255,255,.75)';
+    ui.prev.style.visibility = past.length ? '' : 'hidden'; ui.next.style.visibility = upNext() || prefs.autoplay ? '' : 'hidden';
+    ui.cc.style.color = (call('getOption', 'captions', 'track') || {}).languageCode ? '#fff' : 'rgba(255,255,255,.75)';
     const live = isLive(); put(ui.time, live ? 'LIVE' : time(scrub.on ? scrub.at : t)); put(ui.all, live ? '' : time(d));
     const c = chapterAt(t); ui.chapter.hidden = !c; if (c) put(ui.chapter, `• ${c.title} ›`);
     if (!scrub.on) paint(mine ? t : 0);
