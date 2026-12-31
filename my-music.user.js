@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name         Nocturne
-// @namespace    nocturne
-// @version      0.3.1
+// @name         My Music
+// @namespace    my-music
+// @version      0.3.2
 // @description  A dark, full-screen interface on top of YouTube Music
 // @match        https://music.youtube.com/*
 // @run-at       document-start
@@ -14,7 +14,7 @@
 (function () {
   'use strict';
   if (location.hostname !== 'music.youtube.com' || window.top !== window || window.__cinema) return;
-  window.__cinema = '0.3.1';
+  window.__cinema = '0.3.2';
 
   // ---------- small helpers ----------
   const $ = (sel, from = document) => from.querySelector(sel);
@@ -356,7 +356,7 @@ h2 { font-size: 20px; line-height: 24px; font-weight: 700; padding: 24px 16px 12
         line(sleepLabel(), (e) => { nextSleep(); e.currentTarget.textContent = sleepLabel(); }),
         line('Show the original YouTube Music', () => original(true)),
         line('Reload', () => location.reload()),
-        el('p', { className: 'note', style: 'padding:24px 0' }, `Nocturne ${window.__cinema}. ${loggedIn() ? 'Signed in.' : 'Not signed in.'}`))];
+        el('p', { className: 'note', style: 'padding:24px 0' }, `My Music ${window.__cinema}. ${loggedIn() ? 'Signed in.' : 'Not signed in.'}`))];
     },
   };
 
@@ -378,7 +378,7 @@ h2 { font-size: 20px; line-height: 24px; font-weight: 700; padding: 24px 16px 12
   const replace = (s) => { stack[stack.length - 1] = s; draw(); };
 
   // The original page, with a button to come back.
-  const back = el('button', { id: 'cin-return', type: 'button', className: 'main', style: 'z-index:2147483000;display:none;background:#ffd166;color:#0b0c0f;font:700 15px/20px -apple-system,sans-serif;margin:0', on: { click: () => original(false) } }, 'Nocturne');
+  const back = el('button', { id: 'cin-return', type: 'button', className: 'main', style: 'z-index:2147483000;display:none;background:#ffd166;color:#0b0c0f;font:700 15px/20px -apple-system,sans-serif;margin:0', on: { click: () => original(false) } }, 'My Music');
   function original(on) { root.style.display = on ? 'none' : ''; back.style.display = on ? 'flex' : 'none'; if (!on) tick(); }
 
   // ---------- sleep timer ----------
