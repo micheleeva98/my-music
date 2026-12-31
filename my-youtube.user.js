@@ -294,7 +294,8 @@ function myYouTube() {
     if (!syncing) syncing = browse('FEhistory', '', '/feed/history').then((d) => { learn(read(d).list); synced = Date.now(); }).catch(() => { synced = Date.now() - 150000; }).finally(() => { syncing = null; });
     return syncing;
   }
-  const unfinished = () => recent.filter((it) => { const p = pctOf(it); return it.title && marks[it.id] !== 1 && p >= 3 && p < 92; }).slice(0, 12);
+  // YouTube shows 10% for anything you only just opened, so its own 10% does not count as started.
+  const unfinished = () => recent.filter((it) => { const p = pctOf(it), here = log[it.id] && log[it.id][2]; return it.title && marks[it.id] !== 1 && (here ? p >= 3 : p > 10) && p < 92; }).slice(0, 12);
 
   // How old a video is, from words like "5 hours ago" in the language of the page. In milliseconds, or null.
   let agoWords = null;
@@ -641,7 +642,7 @@ html[data-my-youtube-small] #movie_player .caption-window { display: none !impor
   // ---------- pieces of a screen ----------
   const avatar = (src) => el('span', { className: 'face' }, src ? pic(src) : null);
   const thumb = (it, w) => [pic(it.kind === 'video' && w < 400 ? `https://i.ytimg.com/vi/${it.id}/mqdefault.jpg` : it.thumb || `https://i.ytimg.com/vi/${it.id}/hqdefault.jpg`), it.live ? el('span', { className: 'len live' }, 'LIVE') : it.len && el('span', { className: 'len' }, it.len), pctOf(it) ? el('span', { className: 'pct' }, el('i', { style: `width:${pctOf(it)}%` })) : null];
-  const resumeAt = (it) => { const p = pctOf(it); return log[it.id] || !it.start ? (p > 2 && p < 95 ? Math.floor(seconds(it.len) * p / 100) : 0) : it.start; };
+  const resumeAt = (it) => { const p = pctOf(it), here = log[it.id] && log[it.id][2]; return p >= 95 ? 0 : it.start && !here ? it.start : p > (here ? 2 : 10) ? Math.floor(seconds(it.len) * p / 100) : 0; };
   const open1 = (it, from) => { if (it.kind === 'list') openList(it); else if (it.kind === 'channel') openChannel(it.id, it.title); else play({ ...it, start: resumeAt(it) }, from && from.queue ? from.queue(it) : null); };
   function card(it, from) {
     const seen = isSeen(it), n = el('div', { className: 'card' + (seen && from && from.feed ? ' seen' : '') }), go = () => open1(it, from); n.it = it; n.from = from;
