@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         My Music
 // @namespace    my-music
-// @version      0.3.3
+// @version      0.4.0
 // @description  A dark, full-screen interface on top of YouTube Music
 // @match        https://music.youtube.com/*
 // @run-at       document-start
@@ -13,7 +13,7 @@
 // Draws its own screens. Login, data, queue and sound stay with the YouTube Music page underneath.
 function myMusic() {
   'use strict';
-  const VERSION = '0.3.3';
+  const VERSION = '0.4.0';
   if (document.documentElement.hasAttribute('data-my-music')) return; // already running
   document.documentElement.setAttribute('data-my-music', VERSION);
 
@@ -220,6 +220,11 @@ h2 { font-size: 20px; line-height: 24px; font-weight: 700; padding: 24px 16px 12
 #mini .t { font-weight: 700; } #mini .s { color: inherit; margin: 0; }
 #player { position: absolute; inset: 0; background: var(--bg); overflow-y: auto; overscroll-behavior: contain; transform: translateY(100%); visibility: hidden; transition: transform .25s, visibility 0s .25s; padding-bottom: calc(24px + var(--bot)); }
 .open-player #player { transform: none; visibility: visible; transition: transform .25s; }
+#bar { position: absolute; left: 0; right: 0; top: 0; z-index: 3; }
+#bar .ib { position: absolute; left: 8px; top: calc(var(--top) + 8px); background: rgba(11,12,15,.7); }
+.video #bar { position: sticky; height: calc(var(--top) + 60px); background: var(--bg); }
+.video #player #art { position: sticky; top: calc(var(--top) + 60px); z-index: 2; aspect-ratio: 16 / 9; width: 100%; height: auto; min-height: 0; max-height: none; object-fit: cover; }
+[hidden] { display: none !important; }
 @media (prefers-reduced-motion: reduce) { #player, .open-player #player { transition: none; } }
 #art { width: 100%; height: min(100vw, 46vh); }
 #seek { display: block; width: 100%; height: 28px; margin: -14px 0 0; position: relative; appearance: none; -webkit-appearance: none; background: linear-gradient(var(--hot), var(--hot)) 0 50% / var(--done, 0%) 4px no-repeat, linear-gradient(#4a4d55, #4a4d55) 0 50% / 100% 4px no-repeat; }
@@ -385,12 +390,12 @@ h2 { font-size: 20px; line-height: 24px; font-weight: 700; padding: 24px 16px 12
     }
     if (mine === turn) view.replaceChildren(...out.filter(Boolean));
   }
-  const show = (s) => { root.classList.remove('open-player'); stack.push(s); draw(); };
+  const show = (s) => { closePlayer(); stack.push(s); draw(); };
   const replace = (s) => { stack[stack.length - 1] = s; draw(); };
 
   // The original page, with a button to come back.
   const back = el('button', { id: 'cin-return', type: 'button', className: 'main', style: 'z-index:2147483000;display:none;background:#ffd166;color:#0b0c0f;font:700 15px/20px -apple-system,sans-serif;margin:0', on: { click: () => original(false) } }, 'My Music');
-  function original(on) { root.style.display = on ? 'none' : ''; back.style.display = on ? 'flex' : 'none'; if (!on) tick(); }
+  function original(on) { if (on) closePlayer(); root.style.display = on ? 'none' : ''; back.style.display = on ? 'flex' : 'none'; if (!on) tick(); }
 
   // ---------- sleep timer ----------
   const SLEEP = [0, 15, 30, 60];
@@ -399,13 +404,73 @@ h2 { font-size: 20px; line-height: 24px; font-weight: 700; padding: 24px 16px 12
   function nextSleep() { sleepChoice = (sleepChoice + 1) % SLEEP.length; sleepAt = sleepChoice ? Date.now() + SLEEP[sleepChoice] * 60000 : 0; tick(); }
   function sleepCheck() { if (sleepAt && Date.now() >= sleepAt) { sleepAt = sleepChoice = 0; call('pauseVideo'); } }
 
+  // ---------- video ----------
+  // YouTube's video cannot be moved without stopping it. So it is pinned in place underneath, and this
+  // interface gets a window cut out exactly there. A clear shield over the window takes the taps.
+  const UNDER = `
+html[data-my-music-video] ytmusic-player-page, html[data-my-music-video] ytmusic-player-page #main-panel { visibility: visible !important; transform: none !important; opacity: 1 !important; display: block !important; }
+html[data-my-music-video] ytmusic-player-page { z-index: 1000 !important; }
+html[data-my-music-video] ytmusic-player #song-video { display: block !important; position: fixed !important; left: 0 !important; top: var(--mm-top) !important; width: 100vw !important; height: var(--mm-height) !important; z-index: 2147482000 !important; padding: 0 !important; margin: 0 !important; box-sizing: border-box !important; background: #000; }
+html[data-my-music-video] #song-video #movie_player, html[data-my-music-video] #song-video .html5-video-container, html[data-my-music-video] #song-video > * { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; }
+html[data-my-music-video] #movie_player video { position: absolute !important; left: 0 !important; top: 0 !important; width: 100% !important; height: 100% !important; object-fit: contain !important; }
+html[data-my-music-video] #movie_player > :not(.html5-video-container) { display: none !important; }`;
+  let wantVideo = true, finding = '';
+  const hasVideo = () => { const p = $('ytmusic-player'); return !!p && p.hasAttribute('video-mode') && !/ATV/.test(p.getAttribute('playback-mode') || ''); };
+  const shield = el('div', { id: 'shield' });
+  shield.setAttribute('style', 'position:fixed;left:0;right:0;z-index:2147483001;display:none');
+  let downY = 0;
+  shield.addEventListener('touchstart', (e) => { downY = e.touches[0].clientY; }, { passive: true });
+  shield.addEventListener('touchend', (e) => { if (e.changedTouches[0].clientY - downY > 70) { e.preventDefault(); closePlayer(); } });
+  shield.addEventListener('click', () => toggle());
+  function closePlayer() { root.classList.remove('open-player'); placeVideo(); }
+  function placeVideo() {
+    if (!ui.art) return;
+    const on = wantVideo && hasVideo(), open = root.classList.contains('open-player');
+    root.classList.toggle('video', on);
+    put(ui.video, finding || (on ? 'Show cover' : hasVideo() ? 'Show video' : 'Find video'));
+    ui.full.hidden = !on;
+    const b = on && open && root.style.display !== 'none' ? ui.art.getBoundingClientRect() : null;
+    const settled = b && b.height > 0 && getComputedStyle(ui.player).transform === 'none'; // not while it slides in
+    const html = document.documentElement;
+    if (!settled) { html.removeAttribute('data-my-music-video'); root.style.clipPath = ''; shield.style.display = 'none'; return; }
+    const top = Math.round(b.top), h = Math.round(b.height), w = innerWidth, all = innerHeight;
+    html.style.setProperty('--mm-top', top + 'px'); html.style.setProperty('--mm-height', h + 'px');
+    html.setAttribute('data-my-music-video', '');
+    root.style.clipPath = `polygon(evenodd, 0 0, ${w}px 0, ${w}px ${all}px, 0 ${all}px, 0 0, 0 ${top}px, ${w}px ${top}px, ${w}px ${top + h}px, 0 ${top + h}px, 0 ${top}px)`;
+    shield.style.top = top + 'px'; shield.style.height = h + 'px'; shield.style.display = 'block';
+  }
+  const plain = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  // Album tracks come with a still picture only: look for the video of the same song.
+  async function videoButton() {
+    if (hasVideo()) { wantVideo = !wantVideo; placeVideo(); return; }
+    const c = current();
+    if (!c || finding) return;
+    const say = (m) => { finding = m; placeVideo(); };
+    say('Searching');
+    try {
+      const artist = c.sub.split(' • ')[0], data = await api('/search', { query: `${c.title} ${artist}`, params: 'EgWKAQIQAWoKEAkQChAFEAMQBA%3D%3D' }); // the "Videos" filter
+      const hits = items(data).filter((i) => i.ep.watchEndpoint && plain(i.title).includes(plain(c.title)));
+      const official = (i) => /VIDEO_TYPE_OMV/.test(JSON.stringify(i.ep));
+      const hit = hits.find(official) || hits.find((i) => plain(i.sub).includes(plain(artist)));
+      if (!hit) { say('No video found'); setTimeout(() => say(''), 2500); return; }
+      known[hit.ep.watchEndpoint.videoId] = { title: hit.title, sub: hit.sub, img: cover(hit.img) };
+      wantVideo = true;
+      navigate(hit.ep);
+      say('');
+    } catch (e) { say('Search failed'); setTimeout(() => say(''), 2500); }
+  }
+  function fullScreen() {
+    const v = $('#movie_player video');
+    if (v) try { (v.webkitEnterFullscreen || v.requestFullscreen).call(v); } catch (e) { /* not started yet */ }
+  }
+
   // ---------- player ----------
   const ui = {};
   const toggle = () => (call('getPlayerState') === 1 ? call('pauseVideo') : call('playVideo'));
   function buildPlayer() {
     ui.miniImg = picture(''); ui.miniT = el('span', { className: 't' }); ui.miniS = el('span', { className: 's' });
     ui.miniPlay = iconButton('play', 'Play', toggle);
-    const mini = el('div', { id: 'mini' }, el('button', { type: 'button', className: 'open', 'aria-label': 'Open player', on: { click: () => { root.classList.add('open-player'); tick(); } } }, ui.miniImg, el('span', {}, ui.miniT, ui.miniS)), ui.miniPlay, iconButton('next', 'Next song', () => press('.next-button')));
+    const mini = el('div', { id: 'mini' }, el('button', { type: 'button', className: 'open', 'aria-label': 'Open player', on: { click: () => { root.classList.add('open-player'); tick(); setTimeout(placeVideo, 300); } } }, ui.miniImg, el('span', {}, ui.miniT, ui.miniS)), ui.miniPlay, iconButton('next', 'Next song', () => press('.next-button')));
     ui.art = picture(''); ui.art.id = 'art';
     ui.seek = el('input', { id: 'seek', type: 'range', min: 0, max: 1000, value: 0, 'aria-label': 'Position' });
     ui.seek.addEventListener('input', () => { ui.drag = Date.now(); paintSeek(); });
@@ -415,17 +480,19 @@ h2 { font-size: 20px; line-height: 24px; font-weight: 700; padding: 24px 16px 12
     ui.repeat = iconButton('repeat', 'Repeat', () => { press('.repeat'); setTimeout(tick, 150); });
     ui.like = iconButton('heart', 'Like', () => { const n = $('ytmusic-player-page ytmusic-like-button-renderer, ytmusic-player-bar ytmusic-like-button-renderer'), b = n && [...n.querySelectorAll('button')].find((x) => !/dis/i.test(x.getAttribute('aria-label') || 'dis')); if (b) b.click(); setTimeout(tick, 300); });
     ui.sleep = el('button', { type: 'button', on: { click: nextSleep } });
+    ui.video = el('button', { type: 'button', on: { click: videoButton } });
+    ui.full = el('button', { type: 'button', on: { click: fullScreen } }, 'Full screen');
     ui.queue = el('div');
-    const player = el('section', { id: 'player', 'aria-label': 'Player' }, iconButton('down', 'Close player', () => root.classList.remove('open-player'), 'backbar-static'), ui.art, ui.seek,
+    const player = el('section', { id: 'player', 'aria-label': 'Player' }, el('div', { id: 'bar' }, iconButton('down', 'Close player', closePlayer, 'backbar-static')), ui.art, ui.seek,
       el('div', { className: 'pad' }, el('div', { className: 'times' }, ui.now, ui.all),
         el('div', { className: 'names' }, el('div', {}, ui.title, ui.sub), ui.like),
         el('div', { className: 'ctl' }, iconButton('shuffle', 'Shuffle the queue', () => { press('.shuffle'); setTimeout(tick, 300); }), iconButton('prev', 'Previous song', () => press('.previous-button'), '', 28), ui.play, iconButton('next', 'Next song', () => press('.next-button'), '', 28), ui.repeat),
-        el('div', { className: 'acts' }, el('button', { type: 'button', on: { click: () => original(true) } }, 'Show video'), ui.sleep)),
+        el('div', { className: 'acts' }, ui.video, ui.full, ui.sleep)),
       ui.queue);
-    player.firstChild.style.cssText = 'position:absolute;left:8px;top:calc(var(--top) + 8px);z-index:2;background:rgba(11,12,15,.7)';
+    ui.player = player;
     let y = 0;
     ui.art.addEventListener('touchstart', (e) => { y = e.touches[0].clientY; }, { passive: true });
-    ui.art.addEventListener('touchend', (e) => { if (e.changedTouches[0].clientY - y > 70) root.classList.remove('open-player'); }, { passive: true });
+    ui.art.addEventListener('touchend', (e) => { if (e.changedTouches[0].clientY - y > 70) closePlayer(); }, { passive: true });
     return [mini, player];
   }
   const paintSeek = () => ui.seek.style.setProperty('--done', ui.seek.value / 10 + '%');
@@ -441,6 +508,7 @@ h2 { font-size: 20px; line-height: 24px; font-weight: 700; padding: 24px 16px 12
     put(ui.miniT, c.title); put(ui.miniS, c.sub); put(ui.title, c.title); put(ui.sub, c.sub);
     const s = call('getPlayerState'), on = s === 1 || s === 3;
     putIcon(ui.miniPlay, on ? 'pause' : 'play', on ? 'Pause' : 'Play', 22); putIcon(ui.play, on ? 'pause' : 'play', on ? 'Pause' : 'Play', 32);
+    placeVideo();
     if (!root.classList.contains('open-player')) return;
     const t = call('getCurrentTime') || 0, d = call('getDuration') || 0;
     if (!ui.drag || Date.now() - ui.drag > 4000) { ui.seek.value = d ? (t / d) * 1000 : 0; paintSeek(); }
@@ -469,7 +537,11 @@ h2 { font-size: 20px; line-height: 24px; font-weight: 700; padding: 24px 16px 12
     const style = el('style');
     style.textContent = CSS;
     root.append(view, nav, ...buildPlayer());
-    shadow.append(style, root, back);
+    shadow.append(style, root, shield, back);
+    const under = el('style');
+    under.textContent = UNDER;
+    (document.head || document.documentElement).append(under);
+    addEventListener('resize', placeVideo);
     // Keep taps and typing away from the page underneath.
     ['click', 'keydown', 'keyup', 'keypress', 'touchstart', 'touchend', 'pointerdown', 'pointerup', 'mousedown', 'mouseup'].forEach((n) => host.addEventListener(n, (e) => e.stopPropagation()));
     document.documentElement.append(host);
