@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         My Music
 // @namespace    my-music
-// @version      0.5.0
+// @version      0.6.0
 // @description  A dark, full-screen interface on top of YouTube Music
 // @match        https://music.youtube.com/*
 // @run-at       document-start
@@ -13,7 +13,7 @@
 // Draws its own screens. Login, data, queue and sound stay with the YouTube Music page underneath.
 function myMusic() {
   'use strict';
-  const VERSION = '0.5.0';
+  const VERSION = '0.6.0';
   if (document.documentElement.hasAttribute('data-my-music')) return; // already running
   document.documentElement.setAttribute('data-my-music', VERSION);
 
@@ -35,7 +35,7 @@ function myMusic() {
     history: 'M12 7v5l3 2M4 12a8 8 0 1 0 3-6L4 8M4 4v4h4',
     back: 'M15 5l-7 7 7 7', down: 'M5 9l7 7 7-7', play: 'M7 4l13 8-13 8Z', pause: 'M8 5v14M16 5v14', next: 'M5 5l10 7-10 7ZM19 5v14', prev: 'M19 5 9 12l10 7ZM5 5v14',
     shuffle: 'M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3', repeat: 'M4 11V7h15M16 4l3 3-3 3M20 13v4H5M8 20l-3-3 3-3',
-    dots: 'M12 5h.01M12 12h.01M12 19h.01', close: 'M6 6l12 12M18 6 6 18', check: 'M5 12l5 5 9-10', moon: 'M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10Z',
+    grip: 'M5 9h14M5 15h14', trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', dots: 'M12 5h.01M12 12h.01M12 19h.01', close: 'M6 6l12 12M18 6 6 18', check: 'M5 12l5 5 9-10', moon: 'M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10Z',
     settings: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 7a2 2 0 1 0 4 0 2 2 0 0 0-4 0ZM6 17a2 2 0 1 0 4 0 2 2 0 0 0-4 0Z', video: 'M4 6h11v12H4ZM15 10l5-3v10l-5-3', cover: 'M4 4h16v16H4ZM4 16l5-5 4 4 3-3 4 4',
     full: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', playnext: 'M4 6h16M4 11h9M4 16h6M15 13l5 3.5-5 3.5Z', queue: 'M4 6h16M4 11h16M4 16h8M18 14v6M15 17h6', radio: 'M8 16a6 6 0 0 1 0-8M16 8a6 6 0 0 1 0 8M5 19a10 10 0 0 1 0-14M19 5a10 10 0 0 1 0 14M12 12h.01',
     album: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z', artist: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM4 21a8 8 0 0 1 16 0', share: 'M12 15V4M8 7l4-4 4 4M5 12v8h14v-8',
@@ -188,7 +188,7 @@ img { display: block; object-fit: cover; background: var(--panel); -webkit-user-
 .ib { width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 22px; }
 .over { background: rgba(11,12,15,.6); }
 
-#view { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: none; padding: var(--top) 0 calc(var(--nav) + 24px); }
+#view { position: absolute; inset: 0; z-index: 0; isolation: isolate; overflow-y: auto; overflow-x: hidden; overscroll-behavior: none; padding: var(--top) 0 calc(var(--nav) + 24px); }
 .has-song #view { padding-bottom: calc(var(--nav) + 88px); }
 .screen.in { animation: in .22s var(--ease); }
 @keyframes in { from { transform: translateX(32px); opacity: 0; } }
@@ -196,7 +196,7 @@ img { display: block; object-fit: cover; background: var(--panel); -webkit-user-
 .ring { border-radius: 50%; border: 3px solid var(--panel2); border-top-color: var(--hot); }
 .spin { animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-#edge { position: absolute; left: 0; top: 0; bottom: var(--nav); width: 18px; touch-action: none; }
+#edge { z-index: 1; position: absolute; left: 0; top: 0; bottom: var(--nav); width: 18px; touch-action: none; }
 
 h1 { font-size: 32px; line-height: 36px; font-weight: 800; font-stretch: 80%; text-wrap: balance; }
 h2 { font-size: 20px; line-height: 24px; font-weight: 700; padding: 28px 16px 12px; }
@@ -227,8 +227,18 @@ h2 { font-size: 20px; line-height: 24px; font-weight: 700; padding: 28px 16px 12
 .card .t, .card .s { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .card .t { margin-top: 8px; font-size: 14px; line-height: 18px; }
 
-.song { display: flex; align-items: center; width: 100%; min-width: 0; padding-right: 4px; }
-.song.plain { padding-right: 16px; }
+.song { position: relative; width: 100%; min-width: 0; overflow: hidden; }
+.song > .in { display: flex; align-items: center; min-width: 0; padding-right: 4px; background: var(--bg); position: relative; }
+.song.plain > .in { padding-right: 16px; }
+.song.can { touch-action: pan-y; } .song.can button { touch-action: pan-y; }
+.song > .do { position: absolute; inset: 0; display: flex; align-items: center; gap: 8px; padding: 0 20px; background: var(--panel2); color: var(--dim); font-size: 14px; font-weight: 700; }
+.song > .do.l { justify-content: flex-end; } .song > .do.go1 { background: var(--hot); color: var(--bg); } .song > .do.bad.go1 { background: #e5484d; color: #fff; }
+.song.lift { z-index: 5; } .song.lift > .in { background: var(--panel2); border-radius: 8px; } .song.shift { transition: transform .18s var(--ease); }
+.song .grip { touch-action: none; cursor: grab; }
+.qhead { display: flex; align-items: center; justify-content: space-between; padding: 20px 8px 4px 16px; } .qhead h2 { padding: 0; }
+.qhead button { min-height: 44px; padding: 0 12px; color: var(--dim); font-size: 14px; font-weight: 600; }
+.qsub { padding: 14px 16px 6px; color: var(--dim); font-size: 13px; font-weight: 600; }
+.tip { display: flex; align-items: center; gap: 8px; margin: 12px 16px 0; padding: 4px 4px 4px 14px; border-radius: 12px; background: var(--panel); font-size: 14px; } .tip span { flex: 1; padding: 8px 0; }
 .song .go { flex: 1; min-width: 0; min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 6px 0 6px 16px; }
 .song img { width: 48px; height: 48px; flex: none; border-radius: 4px; }
 .song.round img { border-radius: 50%; }
@@ -269,12 +279,12 @@ h2 { font-size: 20px; line-height: 24px; font-weight: 700; padding: 28px 16px 12
 @keyframes sk { to { opacity: .45; } }
 .skrow { display: flex; align-items: center; gap: 12px; padding: 8px 16px; }
 
-#nav { position: absolute; left: 0; right: 0; bottom: 0; height: var(--nav); padding-bottom: var(--bot); display: flex; background: var(--bg); }
+#nav { z-index: 1; position: absolute; left: 0; right: 0; bottom: 0; height: var(--nav); padding-bottom: var(--bot); display: flex; background: var(--bg); }
 #nav button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--dim); font-size: 11px; line-height: 13px; font-weight: 600; }
 #nav [aria-current] { color: var(--hot); }
-#back { position: absolute; left: 8px; top: calc(var(--top) + 8px); }
+#back { z-index: 1; position: absolute; left: 8px; top: calc(var(--top) + 8px); }
 
-#mini { position: absolute; left: 0; right: 0; bottom: var(--nav); height: 64px; display: none; align-items: center; background: var(--panel); padding-right: 6px; touch-action: none; overflow: hidden; }
+#mini { z-index: 1; position: absolute; left: 0; right: 0; bottom: var(--nav); height: 64px; display: none; align-items: center; background: var(--panel); padding-right: 6px; touch-action: none; overflow: hidden; }
 .has-song #mini { display: flex; }
 #mini .open { flex: 1; min-width: 0; height: 64px; display: flex; align-items: center; gap: 12px; }
 #mini img { width: 64px; height: 64px; flex: none; }
@@ -282,7 +292,7 @@ h2 { font-size: 20px; line-height: 24px; font-weight: 700; padding: 28px 16px 12
 #mini .t, #mini .s { white-space: nowrap; } #mini .s { margin: 0; }
 #mini i { position: absolute; left: 0; top: 0; height: 2px; width: 100%; background: var(--hot); transform: scaleX(var(--p, 0)); transform-origin: 0 0; }
 
-#player { position: absolute; inset: 0; background: var(--bg); overflow-y: auto; overflow-x: hidden; overscroll-behavior: none; transform: translate3d(0,100%,0); visibility: hidden; transition: transform .32s var(--ease), visibility 0s .32s; padding-bottom: calc(24px + var(--bot)); }
+#player { position: absolute; inset: 0; z-index: 2; isolation: isolate; background: var(--bg); overflow-y: auto; overflow-x: hidden; overscroll-behavior: none; transform: translate3d(0,100%,0); visibility: hidden; transition: transform .32s var(--ease), visibility 0s .32s; padding-bottom: calc(24px + var(--bot)); }
 .open-player #player { transform: none; visibility: visible; transition: transform .32s var(--ease); }
 .drag #player { visibility: visible; transition: none; }
 #bar { position: absolute; left: 8px; right: 8px; top: calc(var(--top) + 8px); z-index: 3; display: flex; justify-content: space-between; }
@@ -321,11 +331,12 @@ h2 { font-size: 20px; line-height: 24px; font-weight: 700; padding: 28px 16px 12
 @keyframes fade { from { opacity: 0; } }
 #sheet > div { position: absolute; left: 0; right: 0; bottom: 0; max-height: 80%; overflow-y: auto; overscroll-behavior: contain; background: var(--panel); border-radius: 16px 16px 0 0; padding: 0 0 calc(12px + env(safe-area-inset-bottom, 0px)); animation: up .28s var(--ease); transition: transform .2s; }
 @keyframes up { from { transform: translateY(100%); } }
-#sheet .song { padding: 10px 0 6px; } #sheet .grab { height: 20px; display: flex; align-items: center; justify-content: center; } #sheet .grab::before { content: ''; width: 36px; height: 4px; border-radius: 2px; background: #5a5f69; }
+#sheet .song { padding: 10px 0 6px; } #sheet .song > .in { background: none; } #sheet .grab { height: 20px; display: flex; align-items: center; justify-content: center; } #sheet .grab::before { content: ''; width: 36px; height: 4px; border-radius: 2px; background: #5a5f69; }
 #sheet h2 { padding: 8px 16px; font-size: 17px; }
 #sheet [aria-checked="true"] span { color: var(--hot); font-weight: 600; }
 #toast { position: absolute; left: 16px; right: 16px; bottom: calc(var(--nav) + 76px); display: flex; justify-content: center; }
-#toast span { background: var(--fg); color: var(--bg); font-weight: 600; font-size: 14px; padding: 10px 16px; border-radius: 20px; animation: fade .15s; }
+#toast span { background: var(--fg); color: var(--bg); font-weight: 600; font-size: 14px; padding: 10px 16px; border-radius: 20px; animation: fade .15s; display: flex; align-items: center; gap: 4px; }
+#toast button { pointer-events: auto; font-weight: 800; color: #7a4d00; min-height: 44px; margin: -12px -12px -12px 4px; padding: 0 12px; }
 #fx { position: absolute; left: 0; width: 100%; overflow: hidden; }
 #fx .side { position: absolute; top: -20%; bottom: -20%; width: 46%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: rgba(255,255,255,.16); font-weight: 700; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.7); animation: fx .6s forwards; }
 #fx .l { left: 0; border-radius: 0 100% 100% 0 / 0 50% 50% 0; } #fx .r { right: 0; border-radius: 100% 0 0 100% / 50% 0 0 50%; }
@@ -348,10 +359,10 @@ h2 { font-size: 20px; line-height: 24px; font-weight: 700; padding: 28px 16px 12
   const ui = {};
 
   let toastTimer;
-  function toast(msg) {
+  function toast(msg, undo) {
     const old = layer.querySelector('#toast'); if (old) old.remove();
-    layer.append(el('div', { id: 'toast', role: 'status' }, el('span', {}, msg)));
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => { const t = layer.querySelector('#toast'); if (t) t.remove(); }, 2200);
+    layer.append(el('div', { id: 'toast', role: 'status' }, el('span', {}, msg, undo && el('button', { type: 'button', on: { click: () => { layer.querySelector('#toast').remove(); undo(); } } }, 'Undo'))));
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { const t = layer.querySelector('#toast'); if (t) t.remove(); }, undo ? 4500 : 2200);
   }
   // Follows one finger. begin() says whether to take the gesture; the rest is left to normal scrolling.
   function follow(node, h) {
@@ -403,36 +414,121 @@ h2 { font-size: 20px; line-height: 24px; font-weight: 700; padding: 28px 16px 12
 
   // ---------- queue ----------
   const queueStore = () => { const q = (app() || {}).queue, s = q && q.store; return s ? (s.store && s.store.getState ? s.store : s) : null; };
-  async function enqueue(target, next) {
+  // The stored index can be wrong on albums; the queue's own answer is not.
+  const position = () => { const q = (app() || {}).queue; let n = -1; try { n = q.getCurrentItemIndex(); } catch (e) { /* use the stored one */ } return n >= 0 ? n : Math.max(0, queueStore().getState().queue.selectedItemIndex || 0); };
+  const inner = (x) => x.playlistPanelVideoRenderer || (((x.playlistPanelVideoWrapperRenderer || {}).primaryRenderer || {}).playlistPanelVideoRenderer) || {};
+  const put1 = (list, index) => { const st = queueStore(); st.dispatch({ type: 'ADD_ITEMS', payload: { nextQueueItemId: st.getState().queue.nextQueueItemId, index, items: list, shuffleEnabled: false, shouldAssignIds: true } }); };
+  const setAutoplay = (list) => { const st = queueStore(); st.dispatch({ type: 'REPLACE_AUTOMIX_ITEMS', payload: { automixItems: list, nextQueueItemId: st.getState().queue.nextQueueItemId, shouldAssignIds: false } }); };
+  const changed = () => { queueKey = ''; tick(); };
+  // What comes next: your own queue first, then the songs autoplay picked. own = how many are yours.
+  function upcoming() {
+    const st = queueStore(), q = st && st.getState().queue;
+    if (!q || !(q.items || []).length) return { list: [], own: 0, at: 0 };
+    const at = position(), mine = q.items.slice(at + 1), auto = q.autoplay === false ? [] : q.automixItems || [];
+    return { list: [...mine, ...auto], own: mine.length, at };
+  }
+  async function enqueue(target, next, it) {
     const st = queueStore(), state = st && st.getState().queue;
-    if (!state || !(state.items || []).length) { if (target.onEmptyQueue) navigate(target.onEmptyQueue); return; }
+    if (!state || !(state.items || []).length) { if (it && playable(it.ep)) start(it); else if (target.onEmptyQueue) navigate(target.onEmptyQueue); return; }
+    toast(next ? 'Adding as next' : 'Adding to queue');
     try {
       const d = await api('/music/get_queue', { queueContextParams: state.queueContextParams, queueInsertPosition: next ? 'INSERT_AFTER_CURRENT_VIDEO' : 'INSERT_AT_END', ...(target.videoId ? { videoIds: [target.videoId] } : { playlistId: target.playlistId }) });
-      const good = (x) => !!x && find(x, ['playlistPanelVideoRenderer']).some(([, v]) => v.title && !v.unplayableText);
+      const good = (x) => !!x && !!inner(x).title && !inner(x).unplayableText;
       let list = (d.queueDatas || []).map((x) => x.content).filter(good);
       // Sometimes that call answers with an empty shell. The playback call knows the song then.
       if (!list.length && target.videoId) list = find(await api('/next', { enablePersistentPlaylistPanel: true, isAudioOnly: true, videoId: target.videoId, playlistId: 'RDAMVM' + target.videoId }), ['playlistPanelVideoRenderer']).filter(([, v]) => v.videoId === target.videoId).slice(0, 1).map(([k, v]) => ({ [k]: { ...v, selected: false } })).filter(good);
       if (!list.length) throw new Error('empty');
-      const now = st.getState().queue;
-      st.dispatch({ type: 'ADD_ITEMS', payload: { nextQueueItemId: now.nextQueueItemId, index: next ? (now.selectedItemIndex || 0) + 1 : now.items.length, items: list, shuffleEnabled: false, shouldAssignIds: true } });
-      toast(next ? 'Plays next' : 'Added to queue');
+      const now = st.getState().queue, index = next ? position() + 1 : now.items.length, before = now.items.length;
+      put1(list, index);
+      const ids = st.getState().queue.items.slice(index, index + list.length);
+      if (st.getState().queue.items.length === before) throw new Error('refused');
+      changed();
+      const many = list.length > 1 ? `${list.length} songs ` : '';
+      toast(next ? (many ? many + 'play next' : 'Plays next') : many ? many + 'added to queue' : 'Added to queue', () => { ids.forEach((x) => { const i = st.getState().queue.items.indexOf(x); if (i > position()) st.dispatch({ type: 'REMOVE_ITEM', payload: i }); }); changed(); });
     } catch (e) { toast('Could not add it to the queue'); }
   }
+  // Takes one entry out of the coming songs and gives it back.
+  function takeOut(i) {
+    const st = queueStore(), { list, own, at } = upcoming(), x = list[i];
+    if (!x) return null;
+    if (i < own) {
+      const q = app().queue, n = st.getState().queue.items.length;
+      try { if (q.serverQueuesEnabled && q.removeItem) q.removeItem(x); } catch (e) { /* done below */ }
+      if (st.getState().queue.items.length === n) st.dispatch({ type: 'REMOVE_ITEM', payload: at + 1 + i });
+    } else st.dispatch({ type: 'REMOVE_AUTOMIX_ITEM', payload: i - own });
+    return x;
+  }
+  // mine: whether it goes into your own queue or among the autoplay songs.
+  function putIn(x, i, mine) {
+    const { list, own, at } = upcoming();
+    if (mine) put1([x], at + 1 + Math.min(i, own)); else { const auto = list.slice(own); auto.splice(i - own, 0, x); setAutoplay(auto); }
+  }
+  function drop(i) { const mine = i < upcoming().own, x = takeOut(i); if (!x) return; changed(); toast('Removed from queue', () => { putIn(x, i, mine); changed(); }); }
+  function move(from, to) {
+    const own = upcoming().own;
+    if (from === to) return;
+    if (from < own && to < own) { const { at } = upcoming(); queueStore().dispatch({ type: 'MOVE_ITEM', payload: { fromIndex: at + 1 + from, toIndex: at + 1 + to } }); changed(); return; }
+    const left = own - (from < own ? 1 : 0), x = takeOut(from);
+    if (x) putIn(x, to, to <= left);
+    changed();
+  }
+  function clearQueue() {
+    const st = queueStore(), { list, own, at } = upcoming(), mine = list.slice(0, own), auto = list.slice(own);
+    for (let i = own; i > 0; i -= 1) st.dispatch({ type: 'REMOVE_ITEM', payload: at + i });
+    setAutoplay([]);
+    changed();
+    toast('Queue cleared', () => { if (mine.length) put1(mine, upcoming().at + 1); setAutoplay(auto); changed(); });
+  }
+  const queueTarget = (it) => { const m = (it.menu || []).map((x) => ((Object.values(x)[0] || {}).serviceEndpoint || {}).queueAddEndpoint).find((e) => e && e.queueTarget); const id = it.id || ((it.ep || {}).watchEndpoint || {}).videoId; return m ? m.queueTarget : id ? { videoId: id } : null; };
   // The entries of YouTube Music's own menu that work here.
   function choices(it) {
     const out = [];
     for (const m of it.menu || []) {
       const v = Object.values(m)[0] || {}, ep = v.navigationEndpoint || v.serviceEndpoint || {}, kind = (v.icon || {}).iconType || '', title = text(v.text);
       if (!title) continue;
-      if (ep.queueAddEndpoint) { const next = /AFTER_CURRENT/.test(ep.queueAddEndpoint.queueInsertPosition || ''); out.push({ title, icon: next ? 'playnext' : 'queue', run: () => enqueue(ep.queueAddEndpoint.queueTarget || {}, next) }); }
+      if (ep.queueAddEndpoint) { const next = /AFTER_CURRENT/.test(ep.queueAddEndpoint.queueInsertPosition || ''); out.push({ title, icon: next ? 'playnext' : 'queue', run: () => enqueue(ep.queueAddEndpoint.queueTarget || {}, next, it) }); }
       else if (playable(ep)) out.push({ title, icon: /SHUFFLE/.test(kind) ? 'shuffle' : 'radio', run: () => start({ ...it, ep, id: '' }) });
       else if (ep.browseEndpoint && /^(ALBUM|ARTIST)$/.test(kind)) out.push({ title, icon: kind.toLowerCase(), run: () => show({ name: 'page', ep: ep.browseEndpoint }) });
     }
+    out.sort((a, b) => (/^(playnext|queue)$/.test(b.icon) ? 1 : 0) - (/^(playnext|queue)$/.test(a.icon) ? 1 : 0));
     const id = it.id || ((it.ep || {}).watchEndpoint || {}).videoId;
     if (id && navigator.share) out.push({ title: 'Share', icon: 'share', run: () => navigator.share({ title: it.title, url: `https://music.youtube.com/watch?v=${id}` }).catch(() => {}) });
     return out;
   }
-  const more3 = (it, cls = '') => iconButton('dots', `More for ${it.title}`, () => sheet(it.title, choices(it), el('div', { className: 'song plain' }, el('div', { className: 'go' }, cover(it.img) || typeof it.img === 'string' ? picture(it.img, 120) : null, el('span', { className: 'x' }, names(it))))), cls);
+  const openMenu = (it, extra = []) => sheet(it.title, [...extra, ...choices(it)], el('div', { className: 'song plain' }, el('div', { className: 'in' }, el('div', { className: 'go' }, cover(it.img) || typeof it.img === 'string' ? picture(it.img, 120) : null, el('span', { className: 'x' }, names(it))))));
+  const more3 = (it, cls = '') => iconButton('dots', `More for ${it.title}`, () => openMenu(it), cls);
+  // Keep a finger on it: opens the menu, and the tap that follows is ignored.
+  function onHold(node, run) {
+    let timer = 0, fired = false, x = 0, y = 0;
+    node.addEventListener('touchstart', (e) => { const t = e.touches[0]; x = t.clientX; y = t.clientY; fired = false; clearTimeout(timer); timer = setTimeout(() => { fired = true; run(); }, 480); }, { passive: true });
+    node.addEventListener('touchmove', (e) => { const t = e.touches[0]; if (Math.hypot(t.clientX - x, t.clientY - y) > 8) clearTimeout(timer); }, { passive: true });
+    node.addEventListener('touchend', (e) => { clearTimeout(timer); if (fired && e.cancelable) e.preventDefault(); });
+    node.addEventListener('touchcancel', () => clearTimeout(timer));
+    node.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+  // Slide a row aside to do something with it. right and left: { icon, label, bad, run }
+  function onSwipe(row, body, right, left) {
+    let label = null, armed = false;
+    row.classList.add('can');
+    follow(row, {
+      begin: (ax, dx) => ax === 'x' && !!(dx > 0 ? right : left),
+      move: (dx) => {
+        const d = dx > 0 ? right : left, side = dx > 0 ? 'r' : 'l';
+        if (!d) { body.style.transform = ''; if (label) { label.remove(); label = null; } return; }
+        if (!label || label.dataset.side !== side) { if (label) label.remove(); label = el('div', { className: `do ${side}${d.bad ? ' bad' : ''}` }, icon(d.icon), d.label); label.dataset.side = side; row.prepend(label); }
+        armed = Math.abs(dx) > 72;
+        label.classList.toggle('go1', armed);
+        body.style.transition = 'none'; body.style.transform = `translateX(${armed ? Math.sign(dx) * (72 + (Math.abs(dx) - 72) * .6) : dx}px)`;
+      },
+      end: (dx) => {
+        const d = dx > 0 ? right : left, l = label, go1 = armed && !!d && !!dx;
+        label = null; armed = false;
+        body.style.transition = 'transform .2s cubic-bezier(.2,.85,.25,1)'; body.style.transform = go1 && d.bad ? 'translateX(-100%)' : '';
+        setTimeout(() => { if (l) l.remove(); if (go1 && d.bad) d.run(); }, 200);
+        if (go1 && !d.bad) d.run();
+      },
+    });
+  }
 
   // ---------- pieces of a screen ----------
   let pending = null; // what was just tapped, shown until the player catches up
@@ -450,21 +546,25 @@ h2 { font-size: 20px; line-height: 24px; font-weight: 700; padding: 28px 16px 12
     if (it.ep.browseEndpoint) show({ name: 'page', ep: it.ep.browseEndpoint, title: it.title, img: it.img });
   }
   const names = (it) => [el('span', { className: 't' }, it.title), it.sub && el('span', { className: 's' }, it.sub)];
-  const card = (it) => el('button', { type: 'button', className: 'card' + (it.round ? ' round' : ''), on: { click: () => start(it) } }, picture(it.img, 400), names(it));
-  function song(it, run) {
-    const id = it.id || ((it.ep || {}).watchEndpoint || {}).videoId || '', dots = choices(it).length > 0;
-    const n = el('div', { className: 'song' + (it.round ? ' round' : '') + (dots ? '' : ' plain') + (id && id === ui.id ? ' on' : '') },
-      el('button', { type: 'button', className: 'go', on: { click: run || (() => start(it)) } }, cover(it.img) ? picture(it.img, 120) : it.index && el('span', { className: 'n' }, it.index), el('span', { className: 'x' }, names(it)), it.length && el('time', {}, it.length)), dots && more3(it));
+  function card(it) { const n = el('button', { type: 'button', className: 'card' + (it.round ? ' round' : ''), on: { click: () => start(it) } }, picture(it.img, 400), names(it)); if (choices(it).length) onHold(n, () => openMenu(it)); return n; }
+  function song(it, still) {
+    const id = it.id || ((it.ep || {}).watchEndpoint || {}).videoId || '', dots = choices(it).length > 0, target = queueTarget(it);
+    const go1 = el('button', { type: 'button', className: 'go', on: { click: () => start(it) } }, cover(it.img) ? picture(it.img, 120) : it.index && el('span', { className: 'n' }, it.index), el('span', { className: 'x' }, names(it)), it.length && el('time', {}, it.length));
+    const body = el('div', { className: 'in' }, go1, dots && more3(it));
+    const n = el('div', { className: 'song' + (it.round ? ' round' : '') + (dots ? '' : ' plain') + (id && id === ui.id ? ' on' : '') }, body);
     if (id) n.dataset.id = id;
+    if (dots) onHold(go1, () => openMenu(it));
+    if (target && !still) onSwipe(n, body, { icon: 'playnext', label: 'Play next', run: () => enqueue(target, true, it) }, { icon: 'queue', label: 'Add to queue', run: () => enqueue(target, false, it) });
     return n;
   }
+  const tip = () => (store.get('tip', false) ? null : (() => { const n = el('div', { className: 'tip' }, el('span', {}, 'Swipe a song right to play it next, left to add it to the queue.'), iconButton('close', 'Got it', () => { store.set('tip', true); n.remove(); })); return n; })());
   const heading = (s) => s.title && el('h2', {}, s.title);
   const listShelf = (s) => el('section', {}, heading(s), s.cards && !s.rows ? el('div', { className: 'row' }, s.list.map(card)) : s.list.map((i) => song(i)));
   // On Home: covers side by side, and songs in columns of four.
   function homeShelf(s) {
     if (!s.rows || s.list.length < 4) return el('section', {}, heading(s), el('div', { className: 'row' }, s.list.map(card)));
     const cols = [];
-    for (let i = 0; i < s.list.length; i += 4) cols.push(el('div', { style: 'min-width:0' }, s.list.slice(i, i + 4).map((x) => song(x))));
+    for (let i = 0; i < s.list.length; i += 4) cols.push(el('div', { style: 'min-width:0' }, s.list.slice(i, i + 4).map((x) => song(x, true))));
     return el('section', {}, heading(s), el('div', { className: 'cols' }, cols));
   }
   const gridShelf = (s) => (s.cards && !s.rows ? el('section', {}, heading(s), el('div', { className: 'grid', style: s.title ? '' : 'padding-top:16px' }, s.list.map(card))) : el('section', { style: s.title ? '' : 'padding-top:8px' }, heading(s), s.list.map((i) => song(i))));
@@ -541,7 +641,7 @@ h2 { font-size: 20px; line-height: 24px; font-weight: 700; padding: 28px 16px 12
           if (mine !== latest) return;
           const kinds = chips(d).filter((c) => c.ep.searchEndpoint).map((c) => ({ title: c.title, on: c.on, run: () => run(c.on ? '' : c.ep.searchEndpoint.params) }));
           const list = sections(d);
-          results.replaceChildren(...(kinds.length ? [chipRow(kinds)] : []), ...(list.length ? list.map((x) => listShelf({ ...x, rows: true })) : [note(`Nothing found for “${s.query}”.`)]));
+          results.replaceChildren(...[kinds.length && chipRow(kinds), list.length && tip()].filter(Boolean), ...(list.length ? list.map((x) => listShelf({ ...x, rows: true })) : [note(`Nothing found for “${s.query}”.`)]));
           s.more = more(d); s.add = (x) => listShelf({ ...x, rows: true }); s.into = results;
         } catch (e) { if (mine === latest) results.replaceChildren(note(e.message, button('Try again', () => run(params)))); }
       }
@@ -939,12 +1039,55 @@ html[data-my-music-video] #movie_player > :not(.html5-video-container) { display
     ui.like.classList.toggle('on', liked); ui.like.setAttribute('aria-pressed', String(liked));
     const mode = ($('ytmusic-player-bar[repeat-mode]') || document.body).getAttribute('repeat-mode') || 'NONE';
     ui.repeat.classList.toggle('on', mode !== 'NONE'); ui.repeat.classList.toggle('one', mode === 'ONE'); ui.repeat.setAttribute('aria-label', { ALL: 'Repeat all', ONE: 'Repeat this song' }[mode] || 'Repeat off');
-    const q = queue(), at = Math.max(0, q.findIndex((x) => x.id === c.id)), key = q.map((x) => x.id).join() + at;
-    if (key !== queueKey) {
-      queueKey = key;
-      const next = q.slice(at + 1, at + 26);
-      ui.queue.replaceChildren(...(next.length ? [el('h2', {}, 'Up next'), ...next.map((x) => song(x, () => { const b = x.node.querySelector('ytmusic-play-button-renderer'); pending = { id: x.id, was: c.id, title: x.title, sub: x.sub, img: cover(x.img), at: Date.now() }; (b || x.node).click(); ui.player.scrollTo({ top: 0, behavior: 'smooth' }); tick(); }))] : []));
-    }
+    if (ui.sorting) return;
+    const up = upcoming(), key = up.own + '|' + up.list.map((x) => inner(x).videoId).join();
+    if (key !== queueKey) { queueKey = key; drawQueue(up); }
+  }
+  function drawQueue({ list, own }) {
+    const rows = [], out = [];
+    list.slice(0, 80).forEach((x, i) => {
+      const d = inner(x), it = { title: text(d.title), sub: text(d.shortBylineText || d.longBylineText), img: d.thumbnail, id: d.videoId, menu: menuOf(d) };
+      const play = () => {
+        const nodes = queueNodes(), k = upcoming().at + 1 + i, hit = nodes[k] && nodes[k].data.videoId === it.id ? nodes[k] : nodes.find((n) => n.data.videoId === it.id);
+        if (!hit) return;
+        pending = { id: it.id, was: (call('getVideoData') || {}).video_id, title: it.title, sub: it.sub, img: cover(it.img), at: Date.now() };
+        (hit.querySelector('ytmusic-play-button-renderer') || hit).click();
+        ui.player.scrollTo({ top: 0, behavior: 'smooth' }); tick();
+      };
+      const first1 = () => { move(i, 0); toast('Plays next'); };
+      const menu = () => openMenu({ ...it, menu: it.menu.filter((m) => !((Object.values(m)[0] || {}).serviceEndpoint || {}).queueAddEndpoint) }, [...(i ? [{ title: 'Play next', icon: 'playnext', run: first1 }] : []), { title: 'Remove from queue', icon: 'trash', run: () => drop(i) }]);
+      const go1 = el('button', { type: 'button', className: 'go', on: { click: play } }, picture(it.img, 120), el('span', { className: 'x' }, names(it)));
+      const grip = iconButton('grip', `Move ${it.title}`, () => {}, 'grip');
+      const body = el('div', { className: 'in' }, go1, iconButton('dots', `More for ${it.title}`, menu), grip), row = el('div', { className: 'song' }, body);
+      onHold(go1, menu);
+      onSwipe(row, body, i ? { icon: 'playnext', label: 'Play next', run: first1 } : null, { icon: 'trash', label: 'Remove', bad: true, run: () => drop(i) });
+      follow(grip, sorter(rows, i));
+      grip.addEventListener('keydown', (e) => { const to = i + ({ ArrowUp: -1, ArrowDown: 1 }[e.key] || 0); if (to !== i && to >= 0 && to < rows.length) { e.preventDefault(); move(i, to); const g = ui.queue.querySelectorAll('.grip')[to]; if (g) g.focus(); } });
+      if (i === own && own) out.push(el('p', { className: 'qsub' }, 'Autoplay, after your queue'));
+      rows.push(row); out.push(row);
+    });
+    ui.queue.replaceChildren(...(rows.length ? [el('div', { className: 'qhead' }, el('h2', {}, 'Up next'), el('button', { type: 'button', on: { click: clearQueue } }, 'Clear')), ...out] : [el('div', { className: 'note' }, 'Nothing is queued after this song.')]));
+  }
+  // Drags a row by its handle. The other rows make room, and the list scrolls near the edges.
+  function sorter(rows, i) {
+    let tops = [], h = 0, to = i, scroll0 = 0, last = 0, raf = 0;
+    const paint = () => {
+      const y = last + ui.player.scrollTop - scroll0, mid = tops[i] + y + h / 2;
+      to = rows.reduce((n, r, k) => n + (k !== i && tops[k] + h / 2 < mid ? 1 : 0), 0);
+      rows[i].style.transform = `translateY(${y}px)`;
+      rows.forEach((r, k) => { if (k !== i) r.style.transform = k > i && k <= to ? `translateY(${-h}px)` : k < i && k >= to ? `translateY(${h}px)` : ''; });
+    };
+    const edgeScroll = () => {
+      const b = rows[i].getBoundingClientRect(), hi = root.classList.contains('video') ? ui.stage.getBoundingClientRect().bottom : 0;
+      const v = b.top < hi + 48 ? -8 : b.bottom > innerHeight - 48 ? 8 : 0;
+      if (v) { ui.player.scrollTop += v; paint(); }
+      raf = requestAnimationFrame(edgeScroll);
+    };
+    return {
+      own: true, claim: () => true, begin: () => { ui.sorting = true; tops = rows.map((r) => r.offsetTop); h = rows[i].offsetHeight; scroll0 = ui.player.scrollTop; rows.forEach((r, k) => r.classList.add(k === i ? 'lift' : 'shift')); raf = requestAnimationFrame(edgeScroll); return true; },
+      move: (dx, dy) => { last = dy; paint(); },
+      end: (dx, dy) => { cancelAnimationFrame(raf); ui.sorting = false; queueKey = ''; if ((dx || dy) && to !== i) move(i, to); else changed(); },
+    };
   }
   const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
