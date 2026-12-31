@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         My Music
 // @namespace    my-music
-// @version      0.3.2
+// @version      0.3.3
 // @description  A dark, full-screen interface on top of YouTube Music
 // @match        https://music.youtube.com/*
 // @run-at       document-start
@@ -11,10 +11,11 @@
 // ==/UserScript==
 
 // Draws its own screens. Login, data, queue and sound stay with the YouTube Music page underneath.
-(function () {
+function myMusic() {
   'use strict';
-  if (location.hostname !== 'music.youtube.com' || window.top !== window || window.__cinema) return;
-  window.__cinema = '0.3.2';
+  const VERSION = '0.3.3';
+  if (document.documentElement.hasAttribute('data-my-music')) return; // already running
+  document.documentElement.setAttribute('data-my-music', VERSION);
 
   // ---------- small helpers ----------
   const $ = (sel, from = document) => from.querySelector(sel);
@@ -107,19 +108,29 @@
   const chips = (data) => find(data, ['chipCloudChipRenderer']).map(([, c]) => ({ title: text(c.text), ep: c.navigationEndpoint, on: c.isSelected })).filter((c) => c.title && c.ep);
 
   const app = () => $('ytmusic-app');
+  // Short facts for a screenshot when something fails.
+  const state = () => { const a = app(); return [VERSION, window.ytcfg ? 'page access' : 'NO page access', a ? (a.networkManager ? 'data' : 'no data layer') : 'no app', document.readyState, navigator.onLine ? 'online' : 'offline'].join(', '); };
+  const within = (ms, promise) => Promise.race([promise, new Promise((_, no) => setTimeout(() => no(new Error(`YouTube Music did not answer. Details: ${state()}`)), ms))]);
   function ready() {
     return new Promise((resolve, reject) => {
       const t0 = Date.now();
       (function look() {
         const a = app();
         if (a && a.networkManager && typeof a.networkManager.fetch === 'function') resolve(a.networkManager);
-        else if (Date.now() - t0 > 20000) reject(new Error('YouTube Music did not start.'));
+        else if (Date.now() - t0 > 15000) reject(new Error(`YouTube Music did not start. Details: ${state()}`));
         else setTimeout(look, 100);
       })();
     });
   }
   async function api(path, body) {
-    const data = await (await ready()).fetch(path, body);
+    const net = await ready();
+    const ask = () => within(20000, Promise.resolve(net.fetch(path, body)));
+    // YouTube now and then refuses a request and takes it the second time. Its error carries no message.
+    const data = await ask().catch(async (e) => {
+      if (e instanceof Error) throw e;
+      await new Promise((r) => setTimeout(r, 1200));
+      return ask().catch((x) => { throw x instanceof Error ? x : new Error(`YouTube Music refused the request. Try again in a moment. Details: ${state()}`); });
+    });
     if (!data || data.error) throw new Error('YouTube Music returned no data.');
     return data;
   }
@@ -356,7 +367,7 @@ h2 { font-size: 20px; line-height: 24px; font-weight: 700; padding: 24px 16px 12
         line(sleepLabel(), (e) => { nextSleep(); e.currentTarget.textContent = sleepLabel(); }),
         line('Show the original YouTube Music', () => original(true)),
         line('Reload', () => location.reload()),
-        el('p', { className: 'note', style: 'padding:24px 0' }, `My Music ${window.__cinema}. ${loggedIn() ? 'Signed in.' : 'Not signed in.'}`))];
+        el('p', { className: 'note', style: 'padding:24px 0' }, `My Music ${VERSION}. ${loggedIn() ? 'Signed in.' : 'Not signed in.'}`))];
     },
   };
 
@@ -467,6 +478,29 @@ h2 { font-size: 20px; line-height: 24px; font-weight: 700; padding: 24px 16px 12
     document.addEventListener('timeupdate', sleepCheck, true); // still fires while playing in the background
     document.addEventListener('visibilitychange', tick);
   }
-  if (document.documentElement) boot();
-  else new MutationObserver((_, o) => { if (document.documentElement) { o.disconnect(); boot(); } }).observe(document, { childList: true });
+  boot();
+}
+
+// ---------- getting into the page ----------
+// Some apps run scripts walled off from the page's own variables. Then nothing above can reach
+// YouTube Music's data or player, so the script adds itself to the page as an ordinary script.
+(function () {
+  if (location.hostname !== 'music.youtube.com' || window.top !== window) return;
+  const t0 = Date.now();
+  function inject() {
+    const known = document.querySelector('script[nonce]');
+    if (!known) return false;
+    const s = document.createElement('script');
+    s.nonce = known.nonce || known.getAttribute('nonce');
+    let code = `(${myMusic})()`;
+    try { if (window.trustedTypes) code = window.trustedTypes.createPolicy('my-music-' + Date.now(), { createScript: (x) => x }).createScript(code); } catch (e) { /* try without */ }
+    try { s.textContent = code; document.documentElement.append(s); s.remove(); } catch (e) { return false; }
+    return document.documentElement.hasAttribute('data-my-music');
+  }
+  (function start() {
+    const root = document.documentElement;
+    if (root && root.hasAttribute('data-my-music')) return;
+    if (root && (window.ytcfg || inject() || Date.now() - t0 > 8000)) myMusic(); // does nothing if inject() worked
+    else setTimeout(start, 50);
+  })();
 })();
