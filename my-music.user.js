@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         My Music
 // @namespace    my-music
-// @version      0.8.0
+// @version      0.8.1
 // @description  A dark, full-screen interface on top of YouTube Music
 // @match        https://music.youtube.com/*
 // @run-at       document-start
@@ -13,7 +13,7 @@
 // Draws its own screens. Login, data, queue and sound stay with the YouTube Music page underneath.
 function myMusic() {
   'use strict';
-  const VERSION = '0.8.0';
+  const VERSION = '0.8.1';
   if (document.documentElement.hasAttribute('data-my-music')) return; // already running
   document.documentElement.setAttribute('data-my-music', VERSION);
 
@@ -1067,13 +1067,15 @@ html[data-my-music-video] #movie_player video { position: absolute !important; l
 html[data-my-music-video] #movie_player > :not(.html5-video-container) { display: none !important; }`;
   let wantVideo = store.get('video', true), finding = false, videoAt = '', nudge = 0;
   const setVideo = (on) => { wantVideo = on; store.set('video', on); placeVideo(); };
+  // anyPWA can play the sound alone, always or only on cellular. Then there is no picture to show.
+  const soundOnly = () => { const v = $('#movie_player video'); return !pending && !!v && v.readyState > 1 && !v.videoWidth; };
   const hasVideo = () => { const p = $('ytmusic-player'); return !pending && !waiting() && !!p && p.hasAttribute('video-mode') && !/ATV/.test(p.getAttribute('playback-mode') || ''); };
   const shield = el('div', { id: 'shield', style: 'position:fixed;left:0;right:0;top:0;z-index:2147483001;display:none;touch-action:none' });
   function placeVideo() {
     if (!ui.stage) return;
-    const on = wantVideo && hasVideo(), open = root.classList.contains('open-player') || moving;
+    const off = hasVideo() && soundOnly(), on = wantVideo && hasVideo() && !off, open = root.classList.contains('open-player') || moving;
     root.classList.toggle('video', on);
-    const label = finding ? 'Searching' : on ? 'Cover' : hasVideo() ? 'Video' : 'Find video';
+    const label = finding ? 'Searching' : off ? 'Audio only' : on ? 'Cover' : hasVideo() ? 'Video' : 'Find video';
     if (ui.video.dataset.l !== label) { ui.video.dataset.l = label; ui.video.replaceChildren(icon(on ? 'cover' : 'video', 18), label); }
     ui.full.hidden = !on;
     const b = on && open && root.style.display !== 'none' ? ui.stage.getBoundingClientRect() : null;
@@ -1098,6 +1100,7 @@ html[data-my-music-video] #movie_player > :not(.html5-video-container) { display
   const plain = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   // Album tracks come with a still picture only: look for the video of the same song.
   async function videoButton() {
+    if (hasVideo() && soundOnly()) { sheet('Audio only is on', [{ title: 'OK', icon: 'check', run: () => {} }], el('div', { className: 'note', style: 'padding:8px 16px' }, el('p', {}, 'anyPWA is playing the sound without the video. To watch, open Media Controls in anyPWA and pick video.'))); return; }
     if (hasVideo()) { setVideo(!wantVideo); return; }
     const c = current();
     if (!c || finding) return;
