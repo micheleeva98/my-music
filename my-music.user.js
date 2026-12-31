@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         My Music
 // @namespace    my-music
-// @version      0.7.1
+// @version      0.8.0
 // @description  A dark, full-screen interface on top of YouTube Music
 // @match        https://music.youtube.com/*
 // @run-at       document-start
@@ -13,7 +13,7 @@
 // Draws its own screens. Login, data, queue and sound stay with the YouTube Music page underneath.
 function myMusic() {
   'use strict';
-  const VERSION = '0.7.1';
+  const VERSION = '0.8.0';
   if (document.documentElement.hasAttribute('data-my-music')) return; // already running
   document.documentElement.setAttribute('data-my-music', VERSION);
 
@@ -97,10 +97,12 @@ function myMusic() {
       const ep = song || r.navigationEndpoint || run || play;
       return { title: text(cols[0]), sub: parts.join(' • '), img: r.thumbnail, ep, length, index: text(r.index), id: song ? song.watchEndpoint.videoId : '', round: !song && isRound(r.thumbnail, ep), menu: menuOf(r), artists: artistsIn(...cols.slice(1)) };
     }
-    if (kind === 'musicMultiRowListItemRenderer') return { title: text(r.title), sub: text(r.subtitle), img: r.thumbnail, ep: r.onTap, episode: true }; // podcast episodes
+    if (kind === 'musicMultiRowListItemRenderer') return { title: text(r.title), sub: [text(r.secondTitle), text(first(r, 'playbackProgressText')).replace(/^[ •]+/, ''), text(r.subtitle).split(' • ').pop()].filter(Boolean).join(' • '), img: r.thumbnail, ep: r.onTap, episode: true, menu: menuOf(r) }; // podcast episodes
     if (kind === 'musicNavigationButtonRenderer') return { title: text(r.buttonText), ep: r.clickCommand, tile: true, color: r.solid ? '#' + (r.solid.leftStripeColor & 0xffffff).toString(16).padStart(6, '0') : '' }; // moods and genres
     return null;
   }
+  // Podcasts: an episode, or a page of a show.
+  const isTalk = (it) => !!it.episode || !!it.talk || /PODCAST|NON_MUSIC_AUDIO|"MPSP/.test(JSON.stringify(it.ep || ''));
   const ITEMS = ['musicTwoRowItemRenderer', 'musicResponsiveListItemRenderer', 'musicMultiRowListItemRenderer', 'musicNavigationButtonRenderer'];
   const items = (node) => find(node, ITEMS).map(([k, v]) => item(k, v)).filter((i) => i.title && i.ep);
   const SECTIONS = ['musicCarouselShelfRenderer', 'musicImmersiveCarouselShelfRenderer', 'musicShelfRenderer', 'musicPlaylistShelfRenderer', 'gridRenderer', 'musicCardShelfRenderer', 'itemSectionRenderer'];
@@ -253,6 +255,12 @@ h2 { font-size: 20px; line-height: 24px; font-weight: 700; padding: 28px 16px 12
 .h { display: flex; align-items: center; justify-content: space-between; padding: 20px 4px 4px 16px; } .h h2 { padding: 0; min-width: 0; }
 .h button { flex: none; min-height: 44px; padding: 0 12px; color: var(--dim); font-size: 14px; font-weight: 600; }
 .under { padding-top: 60px; }
+.kinds { display: flex; gap: 20px; padding: 12px 16px; }
+.kinds button { min-height: 44px; color: #7d818a; font-size: 28px; line-height: 32px; font-weight: 800; font-stretch: 80%; }
+.kinds [aria-pressed="true"] { color: var(--fg); }
+section:empty { display: none; }
+.apart section { padding-bottom: 20px; } .apart section::before { content: ''; display: block; height: 1px; margin: 0 16px; background: var(--panel2); }
+.song.ep .t { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 18px; } .song.ep .go { min-height: 76px; } .song.ep img { width: 60px; height: 60px; border-radius: 6px; }
 #sheet.ask > div { bottom: auto; top: calc(var(--top) + 12px); left: 12px; right: 12px; border-radius: 16px; padding: 12px 16px 16px; animation: fade .2s; }
 #sheet.ask h2 { padding: 4px 0 12px; } #sheet.ask .field { padding: 0 16px; background: var(--panel2); } #sheet.ask .btns { display: flex; gap: 8px; margin-top: 12px; } #sheet.ask .main { flex: 1; } #sheet.ask .quiet { background: var(--panel2); }
 .waiting #seek b, .waiting .acts { opacity: .4; pointer-events: none; }
@@ -571,12 +579,12 @@ h2 { font-size: 20px; line-height: 24px; font-weight: 700; padding: 28px 16px 12
     if (!u.title || !u.ep || !useKey(u.ep)) return;
     const k = useKey(u.ep), all = store.get('uses', []), old = all.find((x) => x.k === k);
     const img = (typeof u.img === 'string' ? u.img : cover(u.img, 120)).replace(/=w\d+-h\d+/, '=w120-h120');
-    const next = { k, title: u.title, sub: (u.sub || '').slice(0, 80), img, ep: plainEp(u.ep), round: !!u.round, artists: u.artists || [], n: (old ? weight(old) : 0) + 1, at: Date.now() };
+    const next = { k, title: u.title, sub: (u.sub || '').slice(0, 80), img, ep: plainEp(u.ep), round: !!u.round, talk: isTalk(u), artists: u.artists || [], n: (old ? weight(old) : 0) + 1, at: Date.now() };
     store.set('uses', [next, ...all.filter((x) => x.k !== k)].sort((a, b) => weight(b) - weight(a)).slice(0, 60));
     drawQuick();
   }
   function drawQuick() {
-    const all = store.get('uses', []).filter(welcome).sort((a, b) => weight(b) - weight(a)).slice(0, 6), list = all.slice(0, all.length - (all.length % 2));
+    const all = store.get('uses', []).filter((u) => welcome(u) && isTalk(u) === !!stacks.home[0].talk).sort((a, b) => weight(b) - weight(a)).slice(0, 6), list = all.slice(0, all.length - (all.length % 2));
     quick.hidden = !list.length;
     quick.replaceChildren(...list.map((u) => {
       const b = el('button', { type: 'button', on: { click: () => start(u) } }, picture(u.img), el('span', {}, u.title));
@@ -744,7 +752,7 @@ h2 { font-size: 20px; line-height: 24px; font-weight: 700; padding: 28px 16px 12
     const id = it.id || ((it.ep || {}).watchEndpoint || {}).videoId || '', dots = choices(it).length > 0, target = queueTarget(it);
     const go1 = el('button', { type: 'button', className: 'go', on: { click: () => start(it) } }, cover(it.img) ? picture(it.img, 120) : it.index && el('span', { className: 'n' }, it.index), el('span', { className: 'x' }, names(it)), it.length && el('time', {}, it.length));
     const body = el('div', { className: 'in' }, go1, dots && more3(it));
-    const n = el('div', { className: 'song' + (it.round ? ' round' : '') + (dots ? '' : ' plain') + (id && id === ui.id ? ' on' : '') }, body);
+    const n = el('div', { className: 'song' + (it.round ? ' round' : '') + (dots ? '' : ' plain') + (it.episode ? ' ep' : '') + (id && id === ui.id ? ' on' : '') }, body);
     if (id) n.dataset.id = id;
     it.gone = () => n.remove();
     if (dots) onHold(go1, () => openMenu(it));
@@ -783,25 +791,34 @@ h2 { font-size: 20px; line-height: 24px; font-weight: 700; padding: 28px 16px 12
 
   // ---------- screens ----------
   // Each gives its fixed top part (head), its content (body) and what stands in while loading (wait).
+  const TALK = 'ggNCSgQIDBADSgQICRABSgQICBABSgQIBBABSgQIBxABSgQIDhABSgQIAxABSgQIBhABSgQIChABSgQIDRABSgQIBRAB'; // YouTube Music's own Podcasts filter
   const SCREENS = {
-    home: { fresh: 30, wait: 'home', async body(s) {
-      const d = await api('/browse', { browseId: 'FEmusic_home', ...(s.params ? { params: s.params } : {}) });
-      const all = sections(d), out = [];
-      all.forEach((x) => { x.list = x.list.filter(welcome); });
-      const top = all.find((x) => x.cards && !x.rows && x.list.length) || all.find((x) => x.list.length);
-      if (top) {
-        const it = top.list[0];
-        out.push(el('button', { type: 'button', className: 'hero', on: { click: () => start(it) } }, picture(it.img, 1080), el('span', {}, el('b', {}, top.title || 'For you'), el('strong', {}, it.title))));
-        top.list = top.list.slice(1);
-      }
-      const moods = chips(d).filter((c) => c.ep.browseEndpoint);
-      if (moods.length) out.push(chipRow(moods.map((c) => ({ title: c.title, on: c.on, run: () => replace({ name: 'home', params: c.on ? '' : c.ep.browseEndpoint.params }) }))));
-      if (!s.params) { drawQuick(); out.push(quick); }
-      if (!loggedIn()) out.push(note('You are not signed in, so this is not your own home page.', signIn()));
-      out.push(...all.filter((x) => x.list.length).map(homeShelf));
-      s.more = more(d); s.add = homeShelf;
-      return out;
-    } },
+    home: {
+      fresh: 30, wait: (s) => (s.talk ? 'rows' : 'home'),
+      // Music and podcasts are two separate halves.
+      head: (s) => [el('div', { className: 'kinds' }, [['Music', false], ['Podcasts', true]].map(([t, talk]) => { const b = el('button', { type: 'button', on: { click: () => { if (!!s.talk !== talk || s.params) replace({ name: 'home', talk }); } } }, t); b.setAttribute('aria-pressed', String(!!s.talk === talk)); return b; }))],
+      async body(s) {
+        const params = s.talk ? store.get('talk', TALK) : s.params;
+        const d = await api('/browse', { browseId: 'FEmusic_home', ...(params ? { params } : {}) });
+        const keepOf = (x) => ({ ...x, list: x.list.filter((i) => welcome(i) && (s.talk || !isTalk(i))) });
+        const all = sections(d).map(keepOf).filter((x) => x.list.length), out = [];
+        const moods = chips(d).filter((c) => c.ep.browseEndpoint), talk = moods.find((c) => /podcast/i.test(c.title));
+        if (talk && !talk.on && !s.params) store.set('talk', talk.ep.browseEndpoint.params);
+        const top = !s.talk && (all.find((x) => x.cards && !x.rows) || all[0]);
+        if (top) {
+          const it = top.list[0];
+          out.push(el('button', { type: 'button', className: 'hero', on: { click: () => start(it) } }, picture(it.img, 1080), el('span', {}, el('b', {}, top.title || 'For you'), el('strong', {}, it.title))));
+          top.list = top.list.slice(1);
+        }
+        if (!s.talk && moods.length) out.push(chipRow(moods.filter((c) => c !== talk).map((c) => ({ title: c.title, on: c.on, run: () => replace({ name: 'home', params: c.on ? '' : c.ep.browseEndpoint.params }) }))));
+        if (!s.params) { drawQuick(); out.push(quick); }
+        if (!loggedIn()) out.push(note('You are not signed in, so this is not your own home page.', signIn()));
+        s.add = (x) => homeShelf(keepOf(x)); s.more = more(d);
+        const box = el('div', { className: 'apart' }, all.filter((x) => x.list.length).map(homeShelf));
+        s.into = box;
+        return [...out, all.length ? box : note('Nothing here right now.')];
+      },
+    },
     search: { still: true, body(s) {
       const results = el('div');
       const input = el('input', { className: 'field', type: 'search', placeholder: 'Songs, albums, artists', value: s.query || '', autocomplete: 'off', enterKeyHint: 'search', 'aria-label': 'Search' });
