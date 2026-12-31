@@ -6,4 +6,4 @@ Script link:
 
     https://raw.githubusercontent.com/micheleeva98/my-music/main/my-music.user.js
 
-The script collects nothing. Besides YouTube Music, it only loads a font from Google Fonts and cover images from YouTube.
+The script collects nothing. Recent searches and one setting are kept on the device. Besides YouTube Music, it only loads a font from Google Fonts and cover images from YouTube.

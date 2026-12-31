@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         My Music
 // @namespace    my-music
-// @version      0.4.0
+// @version      0.5.0
 // @description  A dark, full-screen interface on top of YouTube Music
 // @match        https://music.youtube.com/*
 // @run-at       document-start
@@ -13,7 +13,7 @@
 // Draws its own screens. Login, data, queue and sound stay with the YouTube Music page underneath.
 function myMusic() {
   'use strict';
-  const VERSION = '0.4.0';
+  const VERSION = '0.5.0';
   if (document.documentElement.hasAttribute('data-my-music')) return; // already running
   document.documentElement.setAttribute('data-my-music', VERSION);
 
@@ -33,15 +33,20 @@ function myMusic() {
   const ICONS = {
     home: 'M3 11 12 4l9 7v9h-6v-6H9v6H3Z', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM16 16l5 5', library: 'M4 5v14M9 5v14M14 5l5 14',
     history: 'M12 7v5l3 2M4 12a8 8 0 1 0 3-6L4 8M4 4v4h4',
-    options: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 7a2 2 0 1 0 4 0 2 2 0 0 0-4 0ZM6 17a2 2 0 1 0 4 0 2 2 0 0 0-4 0Z',
     back: 'M15 5l-7 7 7 7', down: 'M5 9l7 7 7-7', play: 'M7 4l13 8-13 8Z', pause: 'M8 5v14M16 5v14', next: 'M5 5l10 7-10 7ZM19 5v14', prev: 'M19 5 9 12l10 7ZM5 5v14',
     shuffle: 'M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3', repeat: 'M4 11V7h15M16 4l3 3-3 3M20 13v4H5M8 20l-3-3 3-3',
+    dots: 'M12 5h.01M12 12h.01M12 19h.01', close: 'M6 6l12 12M18 6 6 18', check: 'M5 12l5 5 9-10', moon: 'M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10Z',
+    settings: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 7a2 2 0 1 0 4 0 2 2 0 0 0-4 0ZM6 17a2 2 0 1 0 4 0 2 2 0 0 0-4 0Z', video: 'M4 6h11v12H4ZM15 10l5-3v10l-5-3', cover: 'M4 4h16v16H4ZM4 16l5-5 4 4 3-3 4 4',
+    full: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', playnext: 'M4 6h16M4 11h9M4 16h6M15 13l5 3.5-5 3.5Z', queue: 'M4 6h16M4 11h16M4 16h8M18 14v6M15 17h6', radio: 'M8 16a6 6 0 0 1 0-8M16 8a6 6 0 0 1 0 8M5 19a10 10 0 0 1 0-14M19 5a10 10 0 0 1 0 14M12 12h.01',
+    album: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z', artist: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM4 21a8 8 0 0 1 16 0', share: 'M12 15V4M8 7l4-4 4 4M5 12v8h14v-8',
+    page: 'M4 5h16v14H4ZM4 9h16', reload: 'M20 12a8 8 0 1 1-2.5-5.8M20 4v4h-4', rewind: 'M12 6l-7 6 7 6ZM20 6l-7 6 7 6Z', forward: 'M12 6l7 6-7 6ZM4 6l7 6-7 6Z',
     heart: 'M12 20C5 15 3 12 3 8.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 9 1.5C21 12 19 15 12 20Z',
   };
   function icon(name, size = 22) {
     const s = document.createElementNS(SVG, 'svg'), p = document.createElementNS(SVG, 'path');
     for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', width: size, height: size, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })) s.setAttribute(k, v);
     p.setAttribute('d', ICONS[name]);
+    if (name === 'dots') s.setAttribute('stroke-width', 3);
     s.append(p);
     return s;
   }
@@ -67,10 +72,12 @@ function myMusic() {
     return /^(https:)?\/\//.test(url) ? url.replace(/=w\d+-h\d+/, `=w${size}-h${size}`).replace(/=s\d+/, `=s${size}`) : '';
   }
   const playable = (ep) => !!ep && !!(ep.watchEndpoint || ep.watchPlaylistEndpoint);
+  const menuOf = (r) => ((r.menu || {}).menuRenderer || {}).items || [];
+  const isRound = (img, ep) => /CIRCLE/.test(JSON.stringify(img || '').slice(-200)) || /PAGE_TYPE_ARTIST/.test(JSON.stringify((ep || {}).browseEndpoint || ''));
   function item(kind, r) {
     if (kind === 'musicTwoRowItemRenderer') {
       const ep = r.navigationEndpoint;
-      return { title: text(r.title), sub: text(r.subtitle), img: r.thumbnailRenderer, ep, round: /CIRCLE/.test(JSON.stringify(r.thumbnailRenderer || '').slice(-200)) };
+      return { title: text(r.title), sub: text(r.subtitle), img: r.thumbnailRenderer, ep, round: isRound(r.thumbnailRenderer, ep), menu: menuOf(r) };
     }
     if (kind === 'musicResponsiveListItemRenderer') {
       const cols = (r.flexColumns || []).map((c) => (c.musicResponsiveListItemFlexColumnRenderer || {}).text);
@@ -79,8 +86,11 @@ function myMusic() {
       const id = (r.playlistItemData || {}).videoId;
       const song = [run, r.navigationEndpoint, play].find((e) => e && e.watchEndpoint) || (id && { watchEndpoint: { videoId: id } });
       // "Artist • 51M plays • Album": the play count only gets in the way
-      const sub = cols.slice(1).map(text).filter(Boolean).join(' • ').split(' • ').filter((x) => !/^[\d.,]+\s?[KMB]?\s+(plays|views)$/i.test(x.trim())).join(' • ');
-      return { title: text(cols[0]), sub, img: r.thumbnail, ep: song || r.navigationEndpoint || run || play, length: text(((r.fixedColumns || [])[0] || {}).musicResponsiveListItemFixedColumnRenderer?.text) };
+      const parts = cols.slice(1).map(text).filter(Boolean).join(' • ').split(' • ').filter((x) => !/^[\d.,]+\s?[KMB]?\s+(plays|views)$/i.test(x.trim()));
+      let length = text(((r.fixedColumns || [])[0] || {}).musicResponsiveListItemFixedColumnRenderer?.text);
+      if (parts.length && /^\d+(:\d\d)+$/.test(parts[parts.length - 1].trim())) length = parts.pop().trim(); // the length gets its own column
+      const ep = song || r.navigationEndpoint || run || play;
+      return { title: text(cols[0]), sub: parts.join(' • '), img: r.thumbnail, ep, length, index: text(r.index), id: song ? song.watchEndpoint.videoId : '', round: !song && isRound(r.thumbnail, ep), menu: menuOf(r) };
     }
     if (kind === 'musicMultiRowListItemRenderer') return { title: text(r.title), sub: text(r.subtitle), img: r.thumbnail, ep: r.onTap }; // podcast episodes
     return null;
@@ -96,9 +106,9 @@ function myMusic() {
         if (inner.length) { out.push(...sections({ contents: s.contents })); continue; }
       }
       const list = items(s.contents || s.items || s);
-      if (k === 'musicCardShelfRenderer' && s.onTap) list.unshift({ title: text(s.title), sub: text(s.subtitle), img: s.thumbnail, ep: s.onTap });
+      if (k === 'musicCardShelfRenderer' && s.onTap) list.unshift({ title: text(s.title), sub: text(s.subtitle), img: s.thumbnail, ep: s.onTap, round: isRound(s.thumbnail, s.onTap), menu: menuOf(s) });
       const header = s.header ? find(s.header, ['title']).map(([, t]) => text(t)).find(Boolean) : '';
-      if (list.length) out.push({ title: header || text(s.title), list, cards: /Carousel|grid/i.test(k) });
+      if (list.length) out.push({ title: k === 'musicCardShelfRenderer' ? 'Top result' : header || text(s.title), list, cards: /Carousel|grid/i.test(k), rows: !find(s.contents || s.items || s, ['musicTwoRowItemRenderer']).length });
     }
     // search returns one section per result: join them
     return out.reduce((a, s) => { const l = a[a.length - 1]; if (l && !s.title && !l.title && l.cards === s.cards) l.list.push(...s.list); else a.push(s); return a; }, []);
@@ -144,408 +154,818 @@ function myMusic() {
   function queue() {
     return queueNodes().map((node) => {
       const d = node.data;
-      return { node, title: text(d.title), sub: text(d.shortBylineText || d.longBylineText), img: d.thumbnail, length: text(d.lengthText), id: d.videoId || ((d.navigationEndpoint || {}).watchEndpoint || {}).videoId, on: d.selected || node.hasAttribute('selected') };
+      return { node, title: text(d.title), sub: text(d.shortBylineText || d.longBylineText), img: d.thumbnail, length: text(d.lengthText), id: d.videoId || ((d.navigationEndpoint || {}).watchEndpoint || {}).videoId, byline: d.longBylineText, menu: menuOf(d) };
     });
   }
   const known = {}; // cover and names of what was tapped, by video id
+  // What is playing, or what was just tapped and is still loading.
   function current() {
     const d = call('getVideoData') || {}, id = d.video_id;
+    if (pending && (id ? id !== pending.was : false) && (!pending.id || id === pending.id || Date.now() - pending.at > 3000)) pending = null;
+    if (pending && Date.now() - pending.at > 12000) pending = null;
+    if (pending) return pending;
     if (!id) return null;
-    const q = queue().find((x) => x.id === id);
-    if (q) known[id] = { title: q.title, sub: q.sub, img: cover(q.img) };
+    const list = queue(), q = list.find((x) => x.id === id) || (known[id] ? null : list.find((x) => x.on)); // a song can play under another id than the queue shows
+    if (q) known[id] = { title: q.title, sub: q.sub, img: cover(q.img), artist: ((q.byline || {}).runs || []).map((r) => (r.navigationEndpoint || {}).browseEndpoint).find((e) => e && /ARTIST/.test(JSON.stringify(e))) };
     const k = known[id] || {};
-    return { id, title: k.title || d.title || '', sub: k.sub || d.author || '', img: k.img || `https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg` };
+    return { id, title: k.title || d.title || '', sub: k.sub || d.author || '', img: k.img || `https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg`, artist: k.artist };
   }
 
   // ---------- look ----------
   const CSS = `
-:host { all: initial; }
-* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
-#root { --bg: #0b0c0f; --fg: #f3f3f0; --dim: #c9cac8; --hot: #ffd166; --panel: #22252b; --top: env(safe-area-inset-top, 0px); --bot: max(0px, calc(env(safe-area-inset-bottom, 0px) - 12px)); --nav: calc(58px + var(--bot));
-  position: fixed; inset: 0; z-index: 2147483000; background: var(--bg); color: var(--fg); font: 15px/20px Archivo, -apple-system, system-ui, sans-serif; -webkit-text-size-adjust: 100%; user-select: none; -webkit-user-select: none; }
-button, input { font: inherit; color: inherit; border: 0; background: none; padding: 0; }
+:host { all: initial; --bg: #0b0c0f; --fg: #f3f3f0; --dim: #a9acb2; --hot: #ffd166; --panel: #1d2026; --panel2: #2a2e36; --top: env(safe-area-inset-top, 0px); --bot: max(0px, calc(env(safe-area-inset-bottom, 0px) - 12px)); --nav: calc(56px + var(--bot)); --ease: cubic-bezier(.2,.85,.25,1); }
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+#root, #layer { color: var(--fg); font: 15px/20px Archivo, -apple-system, system-ui, sans-serif; -webkit-text-size-adjust: 100%; user-select: none; -webkit-user-select: none; }
+#root { position: fixed; inset: 0; z-index: 2147483000; background: var(--bg); overflow: hidden; }
+#layer { position: fixed; inset: 0; z-index: 2147483002; pointer-events: none; }
+button, input { font: inherit; color: inherit; border: 0; background: none; padding: 0; border-radius: 0; }
 button { cursor: pointer; text-align: left; touch-action: manipulation; }
-button:focus-visible, input:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
+button:active { opacity: .65; }
+button:focus-visible, input:focus-visible, [role="slider"]:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
+[hidden] { display: none !important; }
+svg { display: block; flex: none; }
+img { display: block; object-fit: cover; background: var(--panel); -webkit-user-drag: none; }
 .ib { width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 22px; }
-img { display: block; object-fit: cover; background: var(--panel); }
-#view { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: var(--top) 0 calc(var(--nav) + 24px); }
-#root.has-song #view { padding-bottom: calc(var(--nav) + 88px); }
-h1 { font-size: 34px; line-height: 36px; font-weight: 800; font-stretch: 80%; }
-h2 { font-size: 20px; line-height: 24px; font-weight: 700; padding: 24px 16px 12px; }
-.head { padding: 16px 16px 8px; }
-.hero { position: relative; display: block; width: 100%; height: 340px; margin-top: calc(-1 * var(--top)); }
+.over { background: rgba(11,12,15,.6); }
+
+#view { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: none; padding: var(--top) 0 calc(var(--nav) + 24px); }
+.has-song #view { padding-bottom: calc(var(--nav) + 88px); }
+.screen.in { animation: in .22s var(--ease); }
+@keyframes in { from { transform: translateX(32px); opacity: 0; } }
+#pull { position: absolute; top: calc(var(--top) + 12px); left: 50%; margin-left: -14px; width: 28px; height: 28px; opacity: 0; }
+.ring { border-radius: 50%; border: 3px solid var(--panel2); border-top-color: var(--hot); }
+.spin { animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+#edge { position: absolute; left: 0; top: 0; bottom: var(--nav); width: 18px; touch-action: none; }
+
+h1 { font-size: 32px; line-height: 36px; font-weight: 800; font-stretch: 80%; text-wrap: balance; }
+h2 { font-size: 20px; line-height: 24px; font-weight: 700; padding: 28px 16px 12px; }
+.head { padding: 16px 16px 4px; }
+.hero { position: relative; display: block; width: 100%; height: min(340px, 48vh); }
 .hero img { width: 100%; height: 100%; }
-.hero > span { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 16px 16px; background: rgba(11,12,15,.82); }
-.hero b { display: block; font-size: 14px; line-height: 18px; font-weight: 600; color: var(--hot); }
-.hero strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 34px; line-height: 36px; font-weight: 800; font-stretch: 80%; margin-top: 2px; }
-.row { display: flex; gap: 10px; overflow-x: auto; padding: 0 16px; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-left: 16px; }
-.row::-webkit-scrollbar { display: none; }
-.card { flex: none; width: 150px; scroll-snap-align: start; }
-.card img { width: 150px; height: 150px; }
-.card.round img { border-radius: 50%; }
-.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 10px; padding: 0 16px; }
+.hero::after { content: ''; position: absolute; inset: 30% 0 -1px; background: linear-gradient(to top, #0b0c0f 4%, rgba(11,12,15,.82) 38%, rgba(11,12,15,0)); }
+.hero > span { position: absolute; left: 16px; right: 16px; bottom: 8px; z-index: 1; }
+.hero b { display: block; font-size: 14px; line-height: 18px; font-weight: 600; color: var(--hot); margin-bottom: 4px; }
+.hero strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 32px; line-height: 36px; font-weight: 800; font-stretch: 80%; }
+.meta { padding: 0 16px; color: var(--dim); font-size: 14px; }
+.meta button { display: inline-flex; align-items: center; min-height: 32px; color: var(--fg); font-weight: 600; }
+.lead { display: flex; align-items: center; gap: 8px; padding: 14px 16px 12px; }
+
+.row { display: flex; align-items: flex-start; gap: 12px; overflow-x: auto; padding: 0 16px; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-left: 16px; }
+.cols { display: grid; grid-auto-flow: column; grid-auto-columns: calc(100% - 40px); overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; }
+.cols > * { scroll-snap-align: start; }
+.row::-webkit-scrollbar, .cols::-webkit-scrollbar, .chips::-webkit-scrollbar { display: none; }
+.card { flex: none; display: block; width: 148px; scroll-snap-align: start; }
+.card img { width: 148px; height: 148px; border-radius: 6px; }
+.card.round { text-align: center; } .card.round img { border-radius: 50%; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); align-items: start; gap: 20px 12px; padding: 0 16px; }
 .grid .card { width: 100%; }
 .grid .card img { width: 100%; height: auto; aspect-ratio: 1; }
 .t, .s { display: block; overflow: hidden; text-overflow: ellipsis; }
 .t { font-weight: 600; }
 .s { font-size: 13px; line-height: 17px; color: var(--dim); margin-top: 2px; }
 .card .t, .card .s { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.card .t { margin-top: 8px; }
-.song { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 6px 16px; }
-.song img { width: 52px; height: 52px; flex: none; }
-.song > span { flex: 1; min-width: 0; }
+.card .t { margin-top: 8px; font-size: 14px; line-height: 18px; }
+
+.song { display: flex; align-items: center; width: 100%; min-width: 0; padding-right: 4px; }
+.song.plain { padding-right: 16px; }
+.song .go { flex: 1; min-width: 0; min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 6px 0 6px 16px; }
+.song img { width: 48px; height: 48px; flex: none; border-radius: 4px; }
+.song.round img { border-radius: 50%; }
+.song .n { flex: none; width: 24px; text-align: center; color: var(--dim); font-variant-numeric: tabular-nums; }
+.song .go > .x { flex: 1; min-width: 0; }
 .song .t, .song .s { white-space: nowrap; }
-.song time { font-size: 13px; color: var(--dim); }
-.song.on { background: var(--panel); }
-.song.on .t { color: var(--hot); }
-.chips { display: flex; gap: 8px; overflow-x: auto; padding: 14px 16px 0; scrollbar-width: none; }
-.chips::-webkit-scrollbar { display: none; }
-.chip { flex: none; min-height: 44px; padding: 0 16px; border-radius: 22px; background: var(--panel); font-weight: 600; }
+.song time { flex: none; font-size: 13px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.song .ib { color: var(--dim); }
+.song.on .t, .song.on .n { color: var(--hot); }
+
+.chips { display: flex; gap: 8px; overflow-x: auto; padding: 12px 16px 4px; scrollbar-width: none; }
+.chip, .pill { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 20px; background: var(--panel); font-size: 14px; font-weight: 600; white-space: nowrap; }
+.chip { position: relative; } .chip::after { content: ''; position: absolute; inset: -4px; }
 .chip[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
-.note { padding: 32px 16px; color: var(--dim); }
-.main { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; border-radius: 12px; background: var(--hot); color: var(--bg); font-weight: 700; margin-top: 14px; }
-.main.wide { width: 100%; }
+.pill { min-height: 44px; border-radius: 22px; }
+.pill[aria-pressed="true"] { color: var(--hot); }
+.note { padding: 28px 16px 12px; color: var(--dim); max-width: 480px; }
+.note small { display: block; margin-top: 8px; font-size: 12px; line-height: 16px; }
+.note .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.main { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 24px; border-radius: 24px; background: var(--hot); color: var(--bg); font-weight: 700; }
 .main.quiet { background: var(--panel); color: var(--fg); }
-.field { width: 100%; height: 52px; padding: 0 16px; border-radius: 12px; background: var(--panel); font-size: 17px; user-select: text; -webkit-user-select: text; margin-top: 12px; }
-.field::placeholder { color: var(--dim); }
-.backbar { position: absolute; left: 8px; top: calc(var(--top) + 8px); z-index: 2; background: rgba(11,12,15,.7); }
-#nav { position: absolute; left: 0; right: 0; bottom: 0; height: var(--nav); padding-bottom: var(--bot); display: flex; align-items: center; justify-content: space-around; background: var(--bg); }
-#nav [aria-current] { background: var(--fg); color: var(--bg); }
-#mini { position: absolute; left: 0; right: 0; bottom: var(--nav); height: 64px; display: none; align-items: center; background: var(--hot); color: var(--bg); padding-right: 6px; }
+.lead .main { flex: 1; }
+
+.find { position: relative; margin-top: 12px; }
+.find svg { position: absolute; left: 14px; top: 14px; color: var(--dim); pointer-events: none; }
+.field { width: 100%; height: 48px; padding: 0 48px 0 46px; border-radius: 24px; background: var(--panel); font-size: 17px; user-select: text; -webkit-user-select: text; appearance: none; -webkit-appearance: none; }
+.field::placeholder { color: var(--dim); opacity: 1; } .field::-webkit-search-cancel-button { display: none; }
+.find .ib { position: absolute; right: 2px; top: 2px; color: var(--dim); } .find .ib svg { position: static; }
+.line { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 52px; padding: 8px 16px; }
+.line svg { color: var(--dim); }
+.line > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.line > em { font-style: normal; color: var(--dim); }
+.switch { width: 48px; height: 28px; border-radius: 14px; background: var(--panel2); position: relative; flex: none; transition: background .15s; }
+.switch::after { content: ''; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--fg); transition: transform .15s; }
+[aria-checked="true"] .switch { background: var(--hot); } [aria-checked="true"] .switch::after { transform: translateX(20px); background: var(--bg); }
+
+.sk { background: var(--panel); border-radius: 6px; animation: sk 1.2s ease-in-out infinite alternate; }
+@keyframes sk { to { opacity: .45; } }
+.skrow { display: flex; align-items: center; gap: 12px; padding: 8px 16px; }
+
+#nav { position: absolute; left: 0; right: 0; bottom: 0; height: var(--nav); padding-bottom: var(--bot); display: flex; background: var(--bg); }
+#nav button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--dim); font-size: 11px; line-height: 13px; font-weight: 600; }
+#nav [aria-current] { color: var(--hot); }
+#back { position: absolute; left: 8px; top: calc(var(--top) + 8px); }
+
+#mini { position: absolute; left: 0; right: 0; bottom: var(--nav); height: 64px; display: none; align-items: center; background: var(--panel); padding-right: 6px; touch-action: none; overflow: hidden; }
 .has-song #mini { display: flex; }
-#mini .open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; }
+#mini .open { flex: 1; min-width: 0; height: 64px; display: flex; align-items: center; gap: 12px; }
 #mini img { width: 64px; height: 64px; flex: none; }
-#mini .open > span { min-width: 0; }
-#mini .t, #mini .s { white-space: nowrap; }
-#mini .t { font-weight: 700; } #mini .s { color: inherit; margin: 0; }
-#player { position: absolute; inset: 0; background: var(--bg); overflow-y: auto; overscroll-behavior: contain; transform: translateY(100%); visibility: hidden; transition: transform .25s, visibility 0s .25s; padding-bottom: calc(24px + var(--bot)); }
-.open-player #player { transform: none; visibility: visible; transition: transform .25s; }
-#bar { position: absolute; left: 0; right: 0; top: 0; z-index: 3; }
-#bar .ib { position: absolute; left: 8px; top: calc(var(--top) + 8px); background: rgba(11,12,15,.7); }
-.video #bar { position: sticky; height: calc(var(--top) + 60px); background: var(--bg); }
-.video #player #art { position: sticky; top: calc(var(--top) + 60px); z-index: 2; aspect-ratio: 16 / 9; width: 100%; height: auto; min-height: 0; max-height: none; object-fit: cover; }
-[hidden] { display: none !important; }
-@media (prefers-reduced-motion: reduce) { #player, .open-player #player { transition: none; } }
-#art { width: 100%; height: min(100vw, 46vh); }
-#seek { display: block; width: 100%; height: 28px; margin: -14px 0 0; position: relative; appearance: none; -webkit-appearance: none; background: linear-gradient(var(--hot), var(--hot)) 0 50% / var(--done, 0%) 4px no-repeat, linear-gradient(#4a4d55, #4a4d55) 0 50% / 100% 4px no-repeat; }
-#seek::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--hot); }
+#mini .open > span { flex: 1; min-width: 0; }
+#mini .t, #mini .s { white-space: nowrap; } #mini .s { margin: 0; }
+#mini i { position: absolute; left: 0; top: 0; height: 2px; width: 100%; background: var(--hot); transform: scaleX(var(--p, 0)); transform-origin: 0 0; }
+
+#player { position: absolute; inset: 0; background: var(--bg); overflow-y: auto; overflow-x: hidden; overscroll-behavior: none; transform: translate3d(0,100%,0); visibility: hidden; transition: transform .32s var(--ease), visibility 0s .32s; padding-bottom: calc(24px + var(--bot)); }
+.open-player #player { transform: none; visibility: visible; transition: transform .32s var(--ease); }
+.drag #player { visibility: visible; transition: none; }
+#bar { position: absolute; left: 8px; right: 8px; top: calc(var(--top) + 8px); z-index: 3; display: flex; justify-content: space-between; }
+#stage { position: relative; width: 100%; height: min(100vw, 50vh); overflow: hidden; touch-action: none; background: var(--panel); }
+#art { width: 100%; height: 100%; background: var(--panel); }
+.video #bar { position: sticky; left: auto; right: auto; top: 0; height: calc(var(--top) + 56px); padding: calc(var(--top) + 6px) 8px 0; background: var(--bg); }
+.video #bar .over { background: none; }
+.video #stage { position: sticky; top: calc(var(--top) + 56px); z-index: 2; height: min(56.25vw, calc(100vh - 56px)); background: #000; }
 .pad { padding: 0 16px; }
-.times { display: flex; justify-content: space-between; font-size: 13px; color: var(--dim); }
-.names { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.names { display: flex; align-items: center; gap: 8px; margin-top: 18px; }
 .names > div { flex: 1; min-width: 0; }
-.names h1 { font-size: 32px; line-height: 34px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.names p { color: var(--dim); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ctl { display: flex; align-items: center; justify-content: space-between; margin: 16px 0; }
-.ctl .big { width: 72px; height: 72px; border-radius: 36px; background: var(--hot); color: var(--bg); }
+.names h1 { font-size: 28px; line-height: 32px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.names button.by { display: block; max-width: 100%; min-height: 28px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.names .ib { margin-right: -10px; }
+#seek { position: relative; height: 40px; margin-top: 4px; touch-action: none; cursor: pointer; }
+#seek::before, #seek i { content: ''; position: absolute; left: 0; top: 18px; height: 4px; border-radius: 2px; transition: height .12s, top .12s; }
+#seek::before { width: 100%; background: var(--panel2); }
+#seek i { width: calc(var(--p, 0) * 100%); background: var(--hot); }
+#seek b { position: absolute; left: calc(var(--p, 0) * 100%); top: 20px; width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: var(--hot); transition: transform .12s; }
+#seek.held::before, #seek.held i { height: 8px; top: 16px; } #seek.held b { transform: scale(1.6); }
+.times { display: flex; justify-content: space-between; font-size: 13px; color: var(--dim); margin-top: -6px; font-variant-numeric: tabular-nums; }
+.held + .times span:first-child { color: var(--fg); font-weight: 700; }
+.ctl { display: flex; align-items: center; justify-content: space-between; margin: 10px -10px 14px; }
+.ctl .big, #mini .play { position: relative; }
+.ctl .big { width: 68px; height: 68px; border-radius: 34px; background: var(--hot); color: var(--bg); }
+.busy::after { content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 3px solid transparent; border-top-color: var(--hot); animation: spin .8s linear infinite; }
+#mini .busy::after { inset: 2px; border-width: 2px; }
+.ctl .side { color: var(--dim); }
 .ctl .on, .names .on { color: var(--hot); }
+.ctl .one::before { content: '1'; position: absolute; font-size: 9px; font-weight: 800; line-height: 1; } .ctl .side { position: relative; }
 .names .on path { fill: currentColor; }
 .acts { display: flex; gap: 8px; }
-.acts button { flex: 1; min-height: 48px; border-radius: 12px; background: var(--panel); font-size: 14px; font-weight: 600; text-align: center; }
-.acts [aria-pressed="true"] { background: var(--hot); color: var(--bg); }
-#cin-return { position: fixed; right: 12px; bottom: 96px; }
+.acts .pill { flex: 1; padding: 0 8px; }
+
+#sheet { position: absolute; inset: 0; pointer-events: auto; background: rgba(0,0,0,.6); animation: fade .2s; }
+@keyframes fade { from { opacity: 0; } }
+#sheet > div { position: absolute; left: 0; right: 0; bottom: 0; max-height: 80%; overflow-y: auto; overscroll-behavior: contain; background: var(--panel); border-radius: 16px 16px 0 0; padding: 0 0 calc(12px + env(safe-area-inset-bottom, 0px)); animation: up .28s var(--ease); transition: transform .2s; }
+@keyframes up { from { transform: translateY(100%); } }
+#sheet .song { padding: 10px 0 6px; } #sheet .grab { height: 20px; display: flex; align-items: center; justify-content: center; } #sheet .grab::before { content: ''; width: 36px; height: 4px; border-radius: 2px; background: #5a5f69; }
+#sheet h2 { padding: 8px 16px; font-size: 17px; }
+#sheet [aria-checked="true"] span { color: var(--hot); font-weight: 600; }
+#toast { position: absolute; left: 16px; right: 16px; bottom: calc(var(--nav) + 76px); display: flex; justify-content: center; }
+#toast span { background: var(--fg); color: var(--bg); font-weight: 600; font-size: 14px; padding: 10px 16px; border-radius: 20px; animation: fade .15s; }
+#fx { position: absolute; left: 0; width: 100%; overflow: hidden; }
+#fx .side { position: absolute; top: -20%; bottom: -20%; width: 46%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: rgba(255,255,255,.16); font-weight: 700; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.7); animation: fx .6s forwards; }
+#fx .l { left: 0; border-radius: 0 100% 100% 0 / 0 50% 50% 0; } #fx .r { right: 0; border-radius: 100% 0 0 100% / 50% 0 0 50%; }
+#fx .mid { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.55); color: #fff; animation: pop .5s forwards; }
+#fx .fast { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.7); color: #fff; font-weight: 700; font-size: 13px; padding: 6px 12px; border-radius: 16px; }
+@keyframes fx { 0% { opacity: 0; } 20%, 65% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes pop { 0% { opacity: 1; transform: scale(.8); } 100% { opacity: 0; transform: scale(1.25); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; transition-duration: .01s !important; } .spin, .busy::after { animation-duration: 1.6s !important; } }
 `;
 
-  // ---------- screens ----------
+  // ---------- building blocks ----------
+  const store = {
+    get(k, d) { try { const v = JSON.parse(localStorage.getItem('my-music-' + k)); return v === null ? d : v; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem('my-music-' + k, JSON.stringify(v)); } catch (e) { /* private mode */ } },
+  };
   const host = el('div', { id: 'cinema-music' });
   const shadow = host.attachShadow({ mode: 'open' });
-  const root = el('div', { id: 'root' }), view = el('main', { id: 'view' }), nav = el('nav', { id: 'nav' });
-  const picture = (node, size, cls) => { const src = typeof node === 'string' ? node : cover(node, size); const i = el('img', { alt: '', loading: 'lazy', decoding: 'async', className: cls || '' }); if (src) i.src = src; return i; };
+  const root = el('div', { id: 'root' }), view = el('main', { id: 'view' }), nav = el('nav', { id: 'nav', 'aria-label': 'Main' }), layer = el('div', { id: 'layer' });
+  const picture = (node, size, cls) => { const src = typeof node === 'string' ? node : cover(node, size); const i = el('img', { alt: '', decoding: 'async', draggable: false, className: cls || '' }); i.loading = 'lazy'; if (src) i.src = src; return i; };
+  const ui = {};
 
+  let toastTimer;
+  function toast(msg) {
+    const old = layer.querySelector('#toast'); if (old) old.remove();
+    layer.append(el('div', { id: 'toast', role: 'status' }, el('span', {}, msg)));
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { const t = layer.querySelector('#toast'); if (t) t.remove(); }, 2200);
+  }
+  // Follows one finger. begin() says whether to take the gesture; the rest is left to normal scrolling.
+  function follow(node, h) {
+    let a = null;
+    node.addEventListener('touchstart', (e) => {
+      if (h.own) e.stopPropagation();
+      if (e.touches.length > 1) { if (a && a.on) h.end(0, 0, 0, 0); a = null; return; }
+      const t = e.touches[0]; a = { x: t.clientX, y: t.clientY, px: t.clientX, py: t.clientY, pt: e.timeStamp, vx: 0, vy: 0, dx: 0, dy: 0, axis: '', on: false };
+      if (h.down) h.down(t.clientX, t.clientY);
+    }, { passive: true });
+    node.addEventListener('touchmove', (e) => {
+      if (!a) return;
+      const t = e.touches[0], dt = Math.max(1, e.timeStamp - a.pt);
+      a.dx = t.clientX - a.x; a.dy = t.clientY - a.y;
+      a.vx = .6 * a.vx + .4 * (t.clientX - a.px) / dt; a.vy = .6 * a.vy + .4 * (t.clientY - a.py) / dt; a.px = t.clientX; a.py = t.clientY; a.pt = e.timeStamp;
+      if (!a.axis) {
+        if (h.claim && h.claim(a.dx, a.dy, a) && e.cancelable) e.preventDefault();
+        if (Math.hypot(a.dx, a.dy) < 8) return;
+        a.axis = Math.abs(a.dx) > Math.abs(a.dy) ? 'x' : 'y';
+        if (h.moved) h.moved();
+        a.on = !!h.begin(a.axis, a.dx, a.dy, a);
+      }
+      if (!a.on) return;
+      if (e.cancelable) e.preventDefault();
+      h.move(a.dx, a.dy, a);
+    }, { passive: false });
+    const up = (e) => {
+      if (!a) return;
+      const b = a; a = null;
+      if (e.timeStamp - b.pt > 90) b.vx = b.vy = 0; // held still before letting go
+      if (b.on) { if (e.cancelable) e.preventDefault(); h.end(e.type === 'touchcancel' ? 0 : b.dx, e.type === 'touchcancel' ? 0 : b.dy, b.vx, b.vy); }
+      if (h.up) h.up(!b.axis && e.type === 'touchend', b.x, b.y, e);
+    };
+    node.addEventListener('touchend', up); node.addEventListener('touchcancel', up);
+  }
+
+  // A panel from the bottom: a title and a list of choices.
+  function sheet(title, lines, top) {
+    closeSheet();
+    const box = el('div', { role: 'dialog', 'aria-label': title }, el('div', { className: 'grab' }), top || el('h2', {}, title),
+      lines.map((l) => { const b = el('button', { type: 'button', className: 'line', on: { click: () => { closeSheet(); l.run(); } } }, l.icon && icon(l.icon), el('span', {}, l.title), l.on && icon('check')); if (l.on !== undefined) b.setAttribute('aria-checked', String(l.on)); return b; }));
+    const back = el('div', { id: 'sheet', on: { click: (e) => { if (e.target === back) closeSheet(); } } }, box);
+    follow(box, { claim: (dx, dy) => box.scrollTop <= 0 && dy > 0, begin: (ax, dx, dy) => ax === 'y' && dy > 0 && box.scrollTop <= 0,
+      move: (dx, dy) => { box.style.transition = 'none'; box.style.transform = `translateY(${Math.max(0, dy)}px)`; },
+      end: (dx, dy, vx, vy) => { box.style.transition = ''; if (dy > 90 || vy > .5) { box.style.transform = 'translateY(100%)'; setTimeout(() => back.remove(), 180); } else box.style.transform = ''; } });
+    layer.append(back);
+  }
+  function closeSheet() { const s = layer.querySelector('#sheet'); if (s) s.remove(); }
+
+  // ---------- queue ----------
+  const queueStore = () => { const q = (app() || {}).queue, s = q && q.store; return s ? (s.store && s.store.getState ? s.store : s) : null; };
+  async function enqueue(target, next) {
+    const st = queueStore(), state = st && st.getState().queue;
+    if (!state || !(state.items || []).length) { if (target.onEmptyQueue) navigate(target.onEmptyQueue); return; }
+    try {
+      const d = await api('/music/get_queue', { queueContextParams: state.queueContextParams, queueInsertPosition: next ? 'INSERT_AFTER_CURRENT_VIDEO' : 'INSERT_AT_END', ...(target.videoId ? { videoIds: [target.videoId] } : { playlistId: target.playlistId }) });
+      const good = (x) => !!x && find(x, ['playlistPanelVideoRenderer']).some(([, v]) => v.title && !v.unplayableText);
+      let list = (d.queueDatas || []).map((x) => x.content).filter(good);
+      // Sometimes that call answers with an empty shell. The playback call knows the song then.
+      if (!list.length && target.videoId) list = find(await api('/next', { enablePersistentPlaylistPanel: true, isAudioOnly: true, videoId: target.videoId, playlistId: 'RDAMVM' + target.videoId }), ['playlistPanelVideoRenderer']).filter(([, v]) => v.videoId === target.videoId).slice(0, 1).map(([k, v]) => ({ [k]: { ...v, selected: false } })).filter(good);
+      if (!list.length) throw new Error('empty');
+      const now = st.getState().queue;
+      st.dispatch({ type: 'ADD_ITEMS', payload: { nextQueueItemId: now.nextQueueItemId, index: next ? (now.selectedItemIndex || 0) + 1 : now.items.length, items: list, shuffleEnabled: false, shouldAssignIds: true } });
+      toast(next ? 'Plays next' : 'Added to queue');
+    } catch (e) { toast('Could not add it to the queue'); }
+  }
+  // The entries of YouTube Music's own menu that work here.
+  function choices(it) {
+    const out = [];
+    for (const m of it.menu || []) {
+      const v = Object.values(m)[0] || {}, ep = v.navigationEndpoint || v.serviceEndpoint || {}, kind = (v.icon || {}).iconType || '', title = text(v.text);
+      if (!title) continue;
+      if (ep.queueAddEndpoint) { const next = /AFTER_CURRENT/.test(ep.queueAddEndpoint.queueInsertPosition || ''); out.push({ title, icon: next ? 'playnext' : 'queue', run: () => enqueue(ep.queueAddEndpoint.queueTarget || {}, next) }); }
+      else if (playable(ep)) out.push({ title, icon: /SHUFFLE/.test(kind) ? 'shuffle' : 'radio', run: () => start({ ...it, ep, id: '' }) });
+      else if (ep.browseEndpoint && /^(ALBUM|ARTIST)$/.test(kind)) out.push({ title, icon: kind.toLowerCase(), run: () => show({ name: 'page', ep: ep.browseEndpoint }) });
+    }
+    const id = it.id || ((it.ep || {}).watchEndpoint || {}).videoId;
+    if (id && navigator.share) out.push({ title: 'Share', icon: 'share', run: () => navigator.share({ title: it.title, url: `https://music.youtube.com/watch?v=${id}` }).catch(() => {}) });
+    return out;
+  }
+  const more3 = (it, cls = '') => iconButton('dots', `More for ${it.title}`, () => sheet(it.title, choices(it), el('div', { className: 'song plain' }, el('div', { className: 'go' }, cover(it.img) || typeof it.img === 'string' ? picture(it.img, 120) : null, el('span', { className: 'x' }, names(it))))), cls);
+
+  // ---------- pieces of a screen ----------
+  let pending = null; // what was just tapped, shown until the player catches up
   function start(it) {
     if (!it.ep) return;
     if (playable(it.ep)) {
-      const id = (it.ep.watchEndpoint || {}).videoId;
-      if (id) known[id] = { title: it.title, sub: it.sub, img: cover(it.img) };
+      const id = (it.ep.watchEndpoint || {}).videoId, img = typeof it.img === 'string' ? it.img : cover(it.img);
+      if (id) known[id] = { title: it.title, sub: it.sub, img };
+      const was = (call('getVideoData') || {}).video_id;
+      if (!id || id !== was) pending = { id, was, title: it.title, sub: it.sub || '', img, at: Date.now() };
       navigate(it.ep);
+      tick();
       return;
     }
     if (it.ep.browseEndpoint) show({ name: 'page', ep: it.ep.browseEndpoint, title: it.title, img: it.img });
   }
   const names = (it) => [el('span', { className: 't' }, it.title), it.sub && el('span', { className: 's' }, it.sub)];
   const card = (it) => el('button', { type: 'button', className: 'card' + (it.round ? ' round' : ''), on: { click: () => start(it) } }, picture(it.img, 400), names(it));
-  const song = (it) => el('button', { type: 'button', className: 'song', on: { click: () => start(it) } }, cover(it.img) && picture(it.img, 120), el('span', {}, names(it)), it.length && el('time', {}, it.length));
-  function shelf(s, asCards) {
-    const box = el('section', {}, s.title && el('h2', {}, s.title));
-    if (asCards || s.cards) box.append(el('div', { className: 'row' }, s.list.map(card))); else box.append(...s.list.map(song));
-    return box;
+  function song(it, run) {
+    const id = it.id || ((it.ep || {}).watchEndpoint || {}).videoId || '', dots = choices(it).length > 0;
+    const n = el('div', { className: 'song' + (it.round ? ' round' : '') + (dots ? '' : ' plain') + (id && id === ui.id ? ' on' : '') },
+      el('button', { type: 'button', className: 'go', on: { click: run || (() => start(it)) } }, cover(it.img) ? picture(it.img, 120) : it.index && el('span', { className: 'n' }, it.index), el('span', { className: 'x' }, names(it)), it.length && el('time', {}, it.length)), dots && more3(it));
+    if (id) n.dataset.id = id;
+    return n;
   }
+  const heading = (s) => s.title && el('h2', {}, s.title);
+  const listShelf = (s) => el('section', {}, heading(s), s.cards && !s.rows ? el('div', { className: 'row' }, s.list.map(card)) : s.list.map((i) => song(i)));
+  // On Home: covers side by side, and songs in columns of four.
+  function homeShelf(s) {
+    if (!s.rows || s.list.length < 4) return el('section', {}, heading(s), el('div', { className: 'row' }, s.list.map(card)));
+    const cols = [];
+    for (let i = 0; i < s.list.length; i += 4) cols.push(el('div', { style: 'min-width:0' }, s.list.slice(i, i + 4).map((x) => song(x))));
+    return el('section', {}, heading(s), el('div', { className: 'cols' }, cols));
+  }
+  const gridShelf = (s) => (s.cards && !s.rows ? el('section', {}, heading(s), el('div', { className: 'grid', style: s.title ? '' : 'padding-top:16px' }, s.list.map(card))) : el('section', { style: s.title ? '' : 'padding-top:8px' }, heading(s), s.list.map((i) => song(i))));
   const chipRow = (list) => el('div', { className: 'chips' }, list.map((c) => { const b = el('button', { type: 'button', className: 'chip', on: { click: c.run } }, c.title); b.setAttribute('aria-pressed', String(!!c.on)); return b; }));
-  const note = (msg, ...kids) => el('div', { className: 'note' }, el('p', {}, msg), ...kids);
+  function note(msg, ...kids) { const [say, details] = msg.split(' Details: '); return el('div', { className: 'note' }, el('p', {}, say), details && el('small', {}, 'Details: ' + details), kids.length ? el('div', { className: 'btns' }, kids) : null); }
+  const button = (label, run, cls = '') => el('button', { type: 'button', className: 'main ' + cls, on: { click: run } }, label);
+  const title = (t) => el('div', { className: 'head' }, el('h1', {}, t));
   const loggedIn = () => { try { return !!window.ytcfg.get('LOGGED_IN'); } catch (e) { return false; } };
-  const signIn = () => el('button', { type: 'button', className: 'main', on: { click: () => { const a = $('a.sign-in-link'); if (a) location.href = a.href; else original(true); } } }, 'Sign in');
+  const signIn = () => button('Sign in', () => { const a = $('a.sign-in-link'); if (a) location.href = a.href; else original(true); });
+  const block = (w, h, css = '') => el('div', { className: 'sk', style: `width:${w};height:${h};${css}` });
+  const SKELETON = {
+    rows: () => Array.from({ length: 8 }, (_, i) => el('div', { className: 'skrow' }, block('48px', '48px', 'flex:none'), el('div', { style: 'flex:1' }, block(`${70 - (i % 3) * 14}%`, '14px'), block(`${44 - (i % 2) * 12}%`, '11px', 'margin-top:7px')))),
+    grid: () => [el('div', { className: 'grid', style: 'padding-top:16px' }, Array.from({ length: 6 }, () => el('div', {}, block('100%', 'auto', 'aspect-ratio:1'), block('70%', '13px', 'margin-top:9px'))))],
+    home: () => [block('100%', 'min(340px, 48vh)', 'border-radius:0'), el('div', { className: 'chips' }, [92, 110, 100, 120].map((w) => block(w + 'px', '40px', 'flex:none;border-radius:20px'))), block('45%', '18px', 'margin:28px 16px 14px'), el('div', { className: 'row', style: 'overflow:hidden' }, [0, 1, 2].map(() => block('148px', '148px', 'flex:none')))],
+    page: () => [block('100%', 'min(340px, 48vh)', 'border-radius:0;margin-bottom:76px'), ...SKELETON.rows()],
+  };
 
-  let stack = [{ name: 'home' }], turn = 0;
-  // Loads more when the end of the page comes near.
-  function endless(tokens, add) {
-    let busy = false;
-    const id = turn;
-    view.onscroll = async () => {
-      if (busy || !tokens.length || id !== turn || view.scrollTop + view.clientHeight < view.scrollHeight - 900) return;
-      busy = true;
-      try {
-        const d = await api('/browse', { continuation: tokens.shift() });
-        if (id !== turn) return;
-        const list = sections(d), loose = list.length ? [] : items(d);
-        tokens.unshift(...more(d));
-        list.forEach(add);
-        if (loose.length) add({ title: '', list: loose, cards: false });
-      } catch (e) { tokens = []; }
-      busy = false;
-      if (id === turn) view.onscroll();
-    };
-  }
-
+  // ---------- screens ----------
+  // Each gives its fixed top part (head), its content (body) and what stands in while loading (wait).
   const SCREENS = {
-    async home(s) {
+    home: { fresh: 30, wait: 'home', async body(s) {
       const d = await api('/browse', { browseId: 'FEmusic_home', ...(s.params ? { params: s.params } : {}) });
       const all = sections(d), out = [];
-      const top = all.find((x) => x.cards && x.list.length);
+      const top = all.find((x) => x.cards && !x.rows && x.list.length) || all.find((x) => x.list.length);
       if (top) {
         const it = top.list[0];
-        out.push(el('button', { type: 'button', className: 'hero', on: { click: () => start(it) } }, picture(it.img, 800), el('span', {}, el('b', {}, top.title || 'For you'), el('strong', {}, it.title))));
+        out.push(el('button', { type: 'button', className: 'hero', on: { click: () => start(it) } }, picture(it.img, 1080), el('span', {}, el('b', {}, top.title || 'For you'), el('strong', {}, it.title))));
         top.list = top.list.slice(1);
       }
-      if (!loggedIn()) out.push(note('You are not signed in, so this is not your own home page.', signIn()));
       const moods = chips(d).filter((c) => c.ep.browseEndpoint);
       if (moods.length) out.push(chipRow(moods.map((c) => ({ title: c.title, on: c.on, run: () => replace({ name: 'home', params: c.on ? '' : c.ep.browseEndpoint.params }) }))));
-      out.push(...all.filter((x) => x.list.length).map((x) => shelf(x, true)));
-      endless(more(d), (x) => view.append(shelf(x, true)));
+      if (!loggedIn()) out.push(note('You are not signed in, so this is not your own home page.', signIn()));
+      out.push(...all.filter((x) => x.list.length).map(homeShelf));
+      s.more = more(d); s.add = homeShelf;
       return out;
-    },
-    async search(s) {
+    } },
+    search: { still: true, body(s) {
       const results = el('div');
       const input = el('input', { className: 'field', type: 'search', placeholder: 'Songs, albums, artists', value: s.query || '', autocomplete: 'off', enterKeyHint: 'search', 'aria-label': 'Search' });
-      let latest = 0;
-      const run = async (params) => {
-        s.query = input.value.trim(); s.params = params;
+      input.setAttribute('autocorrect', 'off');
+      const clear = iconButton('close', 'Clear', () => { input.value = ''; s.query = ''; input.focus(); hint(); });
+      let latest = 0, timer;
+      const pick = (q) => { input.value = q; run(''); };
+      const recent = () => store.get('searches', []);
+      const row = (q, ic) => el('button', { type: 'button', className: 'line', on: { click: () => pick(q) } }, icon(ic), el('span', {}, q));
+      async function hint() {
+        const q = input.value.trim(), mine = ++latest;
+        clear.hidden = !input.value;
+        s.more = [];
+        if (!q) {
+          const list = recent();
+          results.replaceChildren(...(list.length ? [el('h2', {}, 'Recent searches'), ...list.map((x) => row(x, 'history')), el('div', { className: 'note', style: 'padding-top:8px' }, button('Clear recent searches', () => { store.set('searches', []); hint(); }, 'quiet'))] : []));
+          return;
+        }
+        try {
+          const d = await api('/music/get_search_suggestions', { input: q });
+          if (mine !== latest) return;
+          const words = find(d, ['searchSuggestionRenderer', 'historySuggestionRenderer']).map(([, x]) => text(x.suggestion)).filter(Boolean);
+          results.replaceChildren(el('div', { style: 'padding-top:8px' }, words.slice(0, 7).map((w) => row(w, 'search')), items(d).slice(0, 4).map((i) => song(i))));
+        } catch (e) { /* suggestions are optional */ }
+      }
+      async function run(params) {
+        input.blur(); clearTimeout(timer);
+        s.query = input.value.trim(); s.params = params; clear.hidden = !s.query;
         const mine = ++latest;
-        if (!s.query) return results.replaceChildren();
-        results.replaceChildren(note('Searching'));
+        s.more = [];
+        if (!s.query) return hint();
+        store.set('searches', [s.query, ...recent().filter((x) => x.toLowerCase() !== s.query.toLowerCase())].slice(0, 8));
+        const kept = results.querySelector('.chips');
+        results.replaceChildren(...(kept ? [kept] : []), ...SKELETON.rows());
+        view.scrollTop = 0;
         try {
           const d = await api('/search', { query: s.query, ...(params ? { params } : {}) });
           if (mine !== latest) return;
-          const kinds = chips(d).filter((c) => c.ep.searchEndpoint);
+          const kinds = chips(d).filter((c) => c.ep.searchEndpoint).map((c) => ({ title: c.title, on: c.on, run: () => run(c.on ? '' : c.ep.searchEndpoint.params) }));
           const list = sections(d);
-          results.replaceChildren(chipRow(kinds.map((c) => ({ title: c.title, on: c.on, run: () => run(c.on ? '' : c.ep.searchEndpoint.params) }))), ...(list.length ? list.map((x) => shelf(x)) : [note('Nothing found.')]));
-        } catch (e) { if (mine === latest) results.replaceChildren(note(e.message)); }
-      };
-      input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { input.blur(); run(''); } });
-      if (s.query) run(s.params);
-      return [el('div', { className: 'head' }, el('h1', {}, 'Search'), input), results];
+          results.replaceChildren(...(kinds.length ? [chipRow(kinds)] : []), ...(list.length ? list.map((x) => listShelf({ ...x, rows: true })) : [note(`Nothing found for “${s.query}”.`)]));
+          s.more = more(d); s.add = (x) => listShelf({ ...x, rows: true }); s.into = results;
+        } catch (e) { if (mine === latest) results.replaceChildren(note(e.message, button('Try again', () => run(params)))); }
+      }
+      input.addEventListener('input', () => { clear.hidden = !input.value; clearTimeout(timer); timer = setTimeout(hint, 180); });
+      input.addEventListener('keydown', (e) => { if (e.key === 'Enter') run(''); });
+      s.focus = () => input.focus();
+      hint();
+      return [el('div', { className: 'head' }, el('h1', {}, 'Search'), el('div', { className: 'find' }, icon('search', 20), input, clear)), results];
+    } },
+    library: {
+      fresh: 2, wait: (s) => (/landing|playlists|albums/.test(s.tab || 'landing') ? 'grid' : 'rows'),
+      head(s) {
+        const tabs = [['Recent', 'FEmusic_library_landing'], ['Liked songs', 'VLLM'], ['Playlists', 'FEmusic_liked_playlists'], ['Albums', 'FEmusic_liked_albums'], ['Artists', 'FEmusic_library_corpus_track_artists']];
+        s.tab = s.tab || tabs[0][1];
+        return [title('Library'), chipRow(tabs.map(([t, tab]) => ({ title: t, on: tab === s.tab, run: () => replace({ name: 'library', tab }) })))];
+      },
+      async body(s) {
+        if (!loggedIn()) return [note('Sign in to see your library.', signIn())];
+        const d = await api('/browse', { browseId: s.tab }), all = sections(d);
+        s.more = more(d); s.add = gridShelf;
+        return all.length ? all.map(gridShelf) : [note('Nothing here yet.')];
+      },
     },
-    async library(s) {
-      const tabs = [['Recent', 'FEmusic_library_landing'], ['Liked songs', 'VLLM'], ['Playlists', 'FEmusic_liked_playlists'], ['Albums', 'FEmusic_liked_albums'], ['Artists', 'FEmusic_library_corpus_track_artists']];
-      const id = s.tab || tabs[0][1];
-      const head = [el('div', { className: 'head' }, el('h1', {}, 'Library')), chipRow(tabs.map(([title, tab]) => ({ title, on: tab === id, run: () => replace({ name: 'library', tab }) })))];
-      if (!loggedIn()) return [...head, note('Sign in to see your library.', signIn())];
-      const d = await api('/browse', { browseId: id }), all = sections(d);
-      const draw = (x) => (x.cards ? el('section', {}, x.title && el('h2', {}, x.title), el('div', { className: 'grid', style: x.title ? '' : 'padding-top:20px' }, x.list.map(card))) : shelf(x));
-      endless(more(d), (x) => view.append(draw(x)));
-      return [...head, ...(all.length ? all.map(draw) : [note('Nothing here yet.')])];
-    },
-    async history() {
-      const head = el('div', { className: 'head' }, el('h1', {}, 'History'));
-      if (!loggedIn()) return [head, note('Sign in to see your history.', signIn())];
+    history: { fresh: 1, wait: 'rows', head: () => [title('History')], async body(s) {
+      if (!loggedIn()) return [note('Sign in to see your history.', signIn())];
       const d = await api('/browse', { browseId: 'FEmusic_history' }), all = sections(d);
-      endless(more(d), (x) => view.append(shelf(x)));
-      return [head, ...(all.length ? all.map((x) => shelf(x)) : [note('Nothing here yet.')])];
-    },
-    async page(s) {
+      s.more = more(d); s.add = listShelf;
+      return all.length ? all.map(listShelf) : [note('Nothing here yet.')];
+    } },
+    page: { wait: 'page', async body(s) {
       const d = await api('/browse', { browseId: s.ep.browseId, ...(s.ep.params ? { params: s.ep.params } : {}) });
       const HEADERS = ['musicResponsiveHeaderRenderer', 'musicImmersiveHeaderRenderer', 'musicVisualHeaderRenderer', 'musicDetailHeaderRenderer', 'musicHeaderRenderer'];
       const h = (find(d.header, HEADERS)[0] || find(d.contents, HEADERS)[0] || [])[1] || {};
-      const title = text(h.title) || s.title || '';
-      const sub = text(h.subtitle) || text(h.straplineTextOne);
-      const all = sections(d);
-      const play = find(h, ['watchPlaylistEndpoint', 'watchEndpoint'])[0];
-      const lead = play ? { title, sub, img: null, ep: { [play[0]]: play[1] } } : (all.find((x) => !x.cards) || { list: [] }).list.find((i) => playable(i.ep));
-      endless(more(d), (x) => view.append(shelf(x)));
+      const name = text(h.title) || s.title || '', by = text(h.straplineTextOne), byEp = ((h.straplineTextOne || {}).runs || []).map((r) => (r.navigationEndpoint || {}).browseEndpoint).find(Boolean);
+      const sub = [text(h.subtitle), text(h.secondSubtitle)].filter(Boolean).join(' • ');
+      const all = sections(d), img = cover(h, 1080) || (typeof s.img === 'string' ? s.img : cover(s.img, 1080));
+      const menu = (find(h, ['menuRenderer'])[0] || [])[1] || {};
+      const play = find(h, ['musicPlayButtonRenderer']).map(([, b]) => b.playNavigationEndpoint).find(playable) || (find(h, ['watchPlaylistEndpoint', 'watchEndpoint']).map(([k, v]) => ({ [k]: v }))[0]);
+      const firstSong = (all.find((x) => x.rows) || { list: [] }).list.find((i) => playable(i.ep));
+      const lead = play ? { title: name, sub: by || sub, img, ep: play } : firstSong;
+      const self = { title: name, sub: by || sub, img, menu: menu.items };
+      const mix = find(h, ['buttonRenderer', 'menuNavigationItemRenderer']).map(([, b]) => b).find((b) => /SHUFFLE/.test((b.icon || {}).iconType || '') && playable(b.navigationEndpoint));
+      for (const x of all) for (const i of x.list) if (by && i.sub === by) i.sub = ''; // the artist is already on top
+      s.more = more(d); s.add = listShelf;
       return [
-        el('div', { className: 'hero' }, picture(cover(h, 800) || s.img, 800), el('span', {}, el('strong', {}, title), sub && el('span', { className: 's' }, sub))),
-        lead && el('div', { className: 'pad', style: 'padding-bottom:12px' }, el('button', { type: 'button', className: 'main wide', on: { click: () => start(lead) } }, 'Play')),
-        ...(all.length ? all.map((x) => shelf(x)) : [note('Nothing to show here.')]),
+        el('div', { className: 'hero' }, picture(img), el('span', {}, el('strong', {}, name))),
+        (by || sub) && el('div', { className: 'meta' }, by && (byEp ? el('button', { type: 'button', on: { click: () => show({ name: 'page', ep: byEp }) } }, by) : el('p', {}, by)), sub && el('p', {}, sub)),
+        lead && el('div', { className: 'lead' }, el('button', { type: 'button', className: 'main', on: { click: () => start(lead) } }, icon('play', 18), 'Play'),
+          mix && el('button', { type: 'button', className: 'main quiet', on: { click: () => start({ ...self, ep: mix.navigationEndpoint }) } }, icon('shuffle', 18), 'Shuffle'), choices(self).length > 0 && more3(self)),
+        ...(all.length ? all.map(listShelf) : [note('Nothing to show here.')]),
       ];
-    },
-    async options() {
-      const line = (label, run) => el('button', { type: 'button', className: 'main wide quiet', on: { click: run } }, label);
-      return [el('div', { className: 'head' }, el('h1', {}, 'Options'),
-        line(sleepLabel(), (e) => { nextSleep(); e.currentTarget.textContent = sleepLabel(); }),
-        line('Show the original YouTube Music', () => original(true)),
-        line('Reload', () => location.reload()),
-        el('p', { className: 'note', style: 'padding:24px 0' }, `My Music ${VERSION}. ${loggedIn() ? 'Signed in.' : 'Not signed in.'}`))];
-    },
+    } },
+    settings: { still: true, always: true, body() {
+      const line = (ic, label, run, value) => el('button', { type: 'button', className: 'line', on: { click: run } }, icon(ic), el('span', {}, label), value);
+      const auto = line('video', 'Show videos in the player', () => { setVideo(!wantVideo); auto.setAttribute('aria-checked', String(wantVideo)); }, el('div', { className: 'switch' }));
+      auto.setAttribute('role', 'switch'); auto.setAttribute('aria-checked', String(wantVideo));
+      ui.sleepValue = el('em', {}, sleepLeft() || 'Off');
+      return [title('Settings'), el('div', { style: 'padding-top:8px' }, line('moon', 'Sleep timer', pickSleep, ui.sleepValue), auto,
+        line('page', 'Show the original YouTube Music', () => original(true)), line('reload', 'Reload', () => location.reload())),
+      loggedIn() ? null : note('You are not signed in.', signIn()),
+      el('div', { className: 'note' }, el('small', {}, `My Music ${VERSION}`))];
+    } },
   };
 
-  async function draw() {
-    const s = stack[stack.length - 1], mine = ++turn;
-    view.onscroll = null;
-    nav.querySelectorAll('button').forEach((b) => { if (b.dataset.name === stack[0].name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-    root.querySelectorAll('.backbar').forEach((b) => b.remove());
-    if (stack.length > 1) root.insertBefore(iconButton('back', 'Back', () => { stack.pop(); draw(); }, 'backbar'), nav);
-    view.replaceChildren(note('Loading'));
-    view.scrollTop = 0;
-    let out;
-    try { out = await SCREENS[s.name](s); } catch (e) {
-      out = [note(e.message, el('button', { type: 'button', className: 'main', on: { click: draw } }, 'Try again'), el('button', { type: 'button', className: 'main quiet', on: { click: () => original(true) } }, 'Show the original page'))];
-    }
-    if (mine === turn) view.replaceChildren(...out.filter(Boolean));
+  // ---------- moving between screens ----------
+  const TABS = [['home', 'Home'], ['search', 'Search'], ['library', 'Library'], ['history', 'History'], ['settings', 'Settings']];
+  const stacks = {};
+  for (const [name] of TABS) stacks[name] = [{ name }];
+  let tab = 'home', shown = null;
+  const top = () => stacks[tab][stacks[tab].length - 1];
+  function go(slide) {
+    const s = top();
+    shown = null; // scroll events from the swap belong to nobody
+    if (!s.node) s.node = el('div');
+    s.node.className = 'screen' + (slide ? ' in' : '');
+    view.replaceChildren(pull, s.node);
+    view.scrollTop = s.scroll || 0;
+    shown = s;
+    nav.querySelectorAll('button').forEach((b) => { if (b.dataset.name === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    backButton.hidden = edge.hidden = stacks[tab].length < 2;
+    mark();
+    const d = SCREENS[s.name];
+    if (!s.done || d.always) load(s);
+    else if (d.fresh && Date.now() - s.done > d.fresh * 60000 && view.scrollTop < 40) load(s, true); // refresh quietly
+    else grow();
   }
-  const show = (s) => { closePlayer(); stack.push(s); draw(); };
-  const replace = (s) => { stack[stack.length - 1] = s; draw(); };
+  // quiet: keep what is there until the new content arrives
+  async function load(s, quiet) {
+    const d = SCREENS[s.name], mine = s.turn = {};
+    const head = d.head ? d.head(s) : [];
+    if (!quiet && !d.still) { const wait = typeof d.wait === 'function' ? d.wait(s) : d.wait; s.more = []; s.node.replaceChildren(...head, ...SKELETON[wait]()); }
+    let out, ok = true;
+    try { out = d.still ? d.body(s) : await d.body(s); } catch (e) {
+      if (quiet) { if (quiet === 'pulled') toast('Could not refresh'); return; }
+      ok = false; out = [note(e.message, button('Try again', () => load(s)), button('Show the original page', () => original(true), 'quiet'))];
+    }
+    if (s.turn !== mine) return;
+    s.node.replaceChildren(...head, ...out.filter(Boolean));
+    s.done = ok ? Date.now() : 0;
+    if (shown === s) { mark(); grow(); }
+  }
+  // Loads more when the end of the page comes near.
+  async function grow() {
+    const s = shown;
+    if (!s || s.busy || !s.more || !s.more.length || view.scrollTop + view.clientHeight < view.scrollHeight - 1200) return;
+    s.busy = true;
+    const list = s.more, turn = s.turn, into = s.into || s.node;
+    try {
+      const d = await api('/browse', { continuation: list.shift() });
+      if (s.turn === turn && s.more === list) {
+        const found = sections(d), loose = found.length ? [] : items(d);
+        list.unshift(...more(d));
+        if (loose.length) found.push({ title: '', list: loose, cards: false, rows: true });
+        into.append(...found.map((x) => s.add(x)));
+      }
+    } catch (e) { list.length = 0; }
+    s.busy = false;
+    if (shown === s) grow();
+  }
+  const show = (s) => { closePlayer(); stacks[tab].push(s); go(true); };
+  const replace = (s) => { const old = stacks[tab].pop(); s.node = old.node; stacks[tab].push(s); shown = s; view.scrollTop = 0; load(s); };
+  const goBack = () => { if (stacks[tab].length > 1) { stacks[tab].pop(); go(); } };
+  function openTab(name) {
+    closePlayer();
+    if (name !== tab) { tab = name; go(); if (name === 'search' && !top().query && top().focus) top().focus(); return; }
+    if (stacks[tab].length > 1) { stacks[tab].length = 1; go(); return; }
+    if (view.scrollTop > 0) view.scrollTo({ top: 0, behavior: 'smooth' });
+    else if (name === 'search') top().focus();
+    else if (!SCREENS[name].still) refresh();
+  }
+  // Lights up the row of the song that is playing.
+  function mark() { root.querySelectorAll('.song[data-id]').forEach((n) => n.classList.toggle('on', n.dataset.id === ui.id)); }
+
+  const pull = el('div', { id: 'pull', className: 'ring' });
+  const backButton = iconButton('back', 'Back', goBack, 'over'); backButton.id = 'back';
+  const edge = el('div', { id: 'edge' });
+  async function refresh() {
+    const s = shown;
+    pull.classList.add('spin'); pull.style.opacity = 1; s.node.style.cssText = 'transition:transform .2s;transform:translateY(52px)';
+    await load(s, 'pulled');
+    pull.classList.remove('spin'); pull.style.opacity = 0; pull.style.transform = ''; s.node.style.transform = '';
+    setTimeout(() => { s.node.style.cssText = ''; }, 220);
+  }
+  follow(view, {
+    claim: (dx, dy) => shown && !SCREENS[shown.name].still && view.scrollTop <= 0 && dy > 0 && dy > Math.abs(dx),
+    begin: (ax, dx, dy) => ax === 'y' && dy > 0 && view.scrollTop <= 0 && shown && !SCREENS[shown.name].still && !pull.classList.contains('spin'),
+    move: (dx, dy) => { const y = Math.max(0, dy) * .45; shown.node.style.cssText = `transform:translateY(${y}px)`; pull.style.opacity = Math.min(1, y / 60); pull.style.transform = `rotate(${y * 4}deg)`; },
+    end: (dx, dy) => { if (dy * .45 > 60) refresh(); else { shown.node.style.cssText = 'transition:transform .2s'; pull.style.opacity = 0; } },
+  });
+  view.addEventListener('scroll', () => { if (shown) { shown.scroll = view.scrollTop; grow(); } }, { passive: true });
+  // Swipe in from the left edge to go back.
+  follow(edge, {
+    begin: (ax, dx) => ax === 'x' && dx > 0,
+    move: (dx) => { shown.node.style.cssText = `transform:translateX(${Math.max(0, dx)}px)`; },
+    end: (dx, dy, vx) => { const n = shown.node; if (dx > innerWidth * .33 || vx > .4) { n.style.cssText = 'transition:transform .16s;transform:translateX(100%)'; setTimeout(() => { n.style.cssText = ''; goBack(); }, 160); } else n.style.cssText = 'transition:transform .2s'; },
+  });
 
   // The original page, with a button to come back.
-  const back = el('button', { id: 'cin-return', type: 'button', className: 'main', style: 'z-index:2147483000;display:none;background:#ffd166;color:#0b0c0f;font:700 15px/20px -apple-system,sans-serif;margin:0', on: { click: () => original(false) } }, 'My Music');
-  function original(on) { if (on) closePlayer(); root.style.display = on ? 'none' : ''; back.style.display = on ? 'flex' : 'none'; if (!on) tick(); }
+  const back = el('button', { id: 'cin-return', type: 'button', style: 'position:fixed;right:12px;bottom:96px;min-height:48px;padding:0 20px;border:0;border-radius:24px;z-index:2147483000;display:none;align-items:center;background:#ffd166;color:#0b0c0f;font:700 15px/20px -apple-system,sans-serif', on: { click: () => original(false) } }, 'My Music');
+  function original(on) { if (on) closePlayer(true); root.style.display = on ? 'none' : ''; back.style.display = on ? 'flex' : 'none'; if (!on) tick(); }
 
   // ---------- sleep timer ----------
-  const SLEEP = [0, 15, 30, 60];
-  let sleepChoice = 0, sleepAt = 0;
-  const sleepLabel = () => (sleepChoice ? `Sleep in ${SLEEP[sleepChoice]} min` : 'Sleep timer');
-  function nextSleep() { sleepChoice = (sleepChoice + 1) % SLEEP.length; sleepAt = sleepChoice ? Date.now() + SLEEP[sleepChoice] * 60000 : 0; tick(); }
-  function sleepCheck() { if (sleepAt && Date.now() >= sleepAt) { sleepAt = sleepChoice = 0; call('pauseVideo'); } }
+  let sleepAt = 0, sleepSong = '';
+  const sleepLeft = () => (sleepSong ? 'End of song' : sleepAt ? `${Math.max(1, Math.ceil((sleepAt - Date.now()) / 60000))} min` : '');
+  function pickSleep() {
+    const set = (min) => { sleepSong = ''; sleepAt = min ? Date.now() + min * 60000 : 0; toast(min ? `Stops in ${min} minutes` : 'Sleep timer off'); tick(); };
+    const now = (call('getVideoData') || {}).video_id;
+    sheet('Sleep timer', [{ title: 'Off', run: () => set(0), on: !sleepAt && !sleepSong }, ...[15, 30, 45, 60].map((m) => ({ title: `${m} minutes`, run: () => set(m) })),
+      ...(now ? [{ title: 'End of this song', on: !!sleepSong, run: () => { sleepAt = 0; sleepSong = now; toast('Stops after this song'); tick(); } }] : [])]);
+  }
+  function sleepCheck() {
+    const over = sleepSong && (call('getVideoData') || {}).video_id !== sleepSong;
+    if (over || (sleepAt && Date.now() >= sleepAt)) { sleepAt = 0; sleepSong = ''; call('pauseVideo'); }
+  }
 
   // ---------- video ----------
   // YouTube's video cannot be moved without stopping it. So it is pinned in place underneath, and this
-  // interface gets a window cut out exactly there. A clear shield over the window takes the taps.
+  // interface gets a window cut out exactly there. A clear shield over the window takes the touches.
   const UNDER = `
-html[data-my-music-video] ytmusic-player-page, html[data-my-music-video] ytmusic-player-page #main-panel { visibility: visible !important; transform: none !important; opacity: 1 !important; display: block !important; }
+html[data-my-music-video] ytmusic-app, html[data-my-music-video] ytmusic-app * { visibility: hidden !important; }
+html[data-my-music-video] ytmusic-app #song-video, html[data-my-music-video] ytmusic-app #song-video * { visibility: visible !important; }
+html[data-my-music-video] ytmusic-player-page, html[data-my-music-video] ytmusic-player-page #main-panel { transform: none !important; opacity: 1 !important; display: block !important; }
 html[data-my-music-video] ytmusic-player-page { z-index: 1000 !important; }
-html[data-my-music-video] ytmusic-player #song-video { display: block !important; position: fixed !important; left: 0 !important; top: var(--mm-top) !important; width: 100vw !important; height: var(--mm-height) !important; z-index: 2147482000 !important; padding: 0 !important; margin: 0 !important; box-sizing: border-box !important; background: #000; }
+html[data-my-music-video] ytmusic-player #song-video { display: block !important; position: fixed !important; left: 0 !important; top: 0 !important; width: 100vw !important; z-index: 2147482000 !important; padding: 0 !important; margin: 0 !important; box-sizing: border-box !important; background: #000; }
 html[data-my-music-video] #song-video #movie_player, html[data-my-music-video] #song-video .html5-video-container, html[data-my-music-video] #song-video > * { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; }
 html[data-my-music-video] #movie_player video { position: absolute !important; left: 0 !important; top: 0 !important; width: 100% !important; height: 100% !important; object-fit: contain !important; }
 html[data-my-music-video] #movie_player > :not(.html5-video-container) { display: none !important; }`;
-  let wantVideo = true, finding = '';
-  const hasVideo = () => { const p = $('ytmusic-player'); return !!p && p.hasAttribute('video-mode') && !/ATV/.test(p.getAttribute('playback-mode') || ''); };
-  const shield = el('div', { id: 'shield' });
-  shield.setAttribute('style', 'position:fixed;left:0;right:0;z-index:2147483001;display:none');
-  let downY = 0;
-  shield.addEventListener('touchstart', (e) => { downY = e.touches[0].clientY; }, { passive: true });
-  shield.addEventListener('touchend', (e) => { if (e.changedTouches[0].clientY - downY > 70) { e.preventDefault(); closePlayer(); } });
-  shield.addEventListener('click', () => toggle());
-  function closePlayer() { root.classList.remove('open-player'); placeVideo(); }
+  let wantVideo = store.get('video', true), finding = false, videoAt = '', nudge = 0;
+  const setVideo = (on) => { wantVideo = on; store.set('video', on); placeVideo(); };
+  const hasVideo = () => { const p = $('ytmusic-player'); return !pending && !!p && p.hasAttribute('video-mode') && !/ATV/.test(p.getAttribute('playback-mode') || ''); };
+  const shield = el('div', { id: 'shield', style: 'position:fixed;left:0;right:0;top:0;z-index:2147483001;display:none;touch-action:none' });
   function placeVideo() {
-    if (!ui.art) return;
-    const on = wantVideo && hasVideo(), open = root.classList.contains('open-player');
+    if (!ui.stage) return;
+    const on = wantVideo && hasVideo(), open = root.classList.contains('open-player') || moving;
     root.classList.toggle('video', on);
-    put(ui.video, finding || (on ? 'Show cover' : hasVideo() ? 'Show video' : 'Find video'));
+    const label = finding ? 'Searching' : on ? 'Cover' : hasVideo() ? 'Video' : 'Find video';
+    if (ui.video.dataset.l !== label) { ui.video.dataset.l = label; ui.video.replaceChildren(icon(on ? 'cover' : 'video', 18), label); }
     ui.full.hidden = !on;
-    const b = on && open && root.style.display !== 'none' ? ui.art.getBoundingClientRect() : null;
-    const settled = b && b.height > 0 && getComputedStyle(ui.player).transform === 'none'; // not while it slides in
-    const html = document.documentElement;
-    if (!settled) { html.removeAttribute('data-my-music-video'); root.style.clipPath = ''; shield.style.display = 'none'; return; }
-    const top = Math.round(b.top), h = Math.round(b.height), w = innerWidth, all = innerHeight;
-    html.style.setProperty('--mm-top', top + 'px'); html.style.setProperty('--mm-height', h + 'px');
+    const b = on && open && root.style.display !== 'none' ? ui.stage.getBoundingClientRect() : null;
+    const html = document.documentElement, sv = $('ytmusic-player #song-video');
+    if (!b || !sv || b.top >= innerHeight) {
+      if (videoAt) { videoAt = ''; html.removeAttribute('data-my-music-video'); root.style.clipPath = ''; shield.style.display = 'none'; if (sv) { sv.style.removeProperty('transform'); sv.style.removeProperty('height'); } }
+      return;
+    }
+    const y = Math.round(b.top), h = Math.round(b.height), w = innerWidth, all = innerHeight, key = [y, h, w, all].join();
+    if (key === videoAt && sv.style.height) { // the page may shift it, for instance after turning the phone
+      if (moving) return;
+      const off = sv.getBoundingClientRect().top - y;
+      if (Math.abs(off) < 1) return;
+      nudge -= off;
+    }
+    videoAt = key;
     html.setAttribute('data-my-music-video', '');
-    root.style.clipPath = `polygon(evenodd, 0 0, ${w}px 0, ${w}px ${all}px, 0 ${all}px, 0 0, 0 ${top}px, ${w}px ${top}px, ${w}px ${top + h}px, 0 ${top + h}px, 0 ${top}px)`;
-    shield.style.top = top + 'px'; shield.style.height = h + 'px'; shield.style.display = 'block';
+    sv.style.setProperty('height', h + 'px', 'important'); sv.style.setProperty('transform', `translate3d(0,${y + nudge}px,0)`, 'important');
+    root.style.clipPath = `polygon(evenodd, 0 0, ${w}px 0, ${w}px ${all}px, 0 ${all}px, 0 0, 0 ${y}px, ${w}px ${y}px, ${w}px ${y + h}px, 0 ${y + h}px, 0 ${y}px)`;
+    shield.style.height = h + 'px'; shield.style.transform = `translate3d(0,${y}px,0)`; shield.style.display = 'block';
   }
   const plain = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   // Album tracks come with a still picture only: look for the video of the same song.
   async function videoButton() {
-    if (hasVideo()) { wantVideo = !wantVideo; placeVideo(); return; }
+    if (hasVideo()) { setVideo(!wantVideo); return; }
     const c = current();
     if (!c || finding) return;
-    const say = (m) => { finding = m; placeVideo(); };
-    say('Searching');
+    finding = true; placeVideo();
     try {
       const artist = c.sub.split(' • ')[0], data = await api('/search', { query: `${c.title} ${artist}`, params: 'EgWKAQIQAWoKEAkQChAFEAMQBA%3D%3D' }); // the "Videos" filter
       const hits = items(data).filter((i) => i.ep.watchEndpoint && plain(i.title).includes(plain(c.title)));
       const official = (i) => /VIDEO_TYPE_OMV/.test(JSON.stringify(i.ep));
       const hit = hits.find(official) || hits.find((i) => plain(i.sub).includes(plain(artist)));
-      if (!hit) { say('No video found'); setTimeout(() => say(''), 2500); return; }
-      known[hit.ep.watchEndpoint.videoId] = { title: hit.title, sub: hit.sub, img: cover(hit.img) };
-      wantVideo = true;
-      navigate(hit.ep);
-      say('');
-    } catch (e) { say('Search failed'); setTimeout(() => say(''), 2500); }
+      if (hit) { setVideo(true); start(hit); } else toast('No video found for this song');
+    } catch (e) { toast('Could not search for the video'); }
+    finding = false; placeVideo();
   }
   function fullScreen() {
     const v = $('#movie_player video');
-    if (v) try { (v.webkitEnterFullscreen || v.requestFullscreen).call(v); } catch (e) { /* not started yet */ }
+    try { (v.webkitEnterFullscreen || v.requestFullscreen).call(v); } catch (e) { toast('Start the video first'); }
+  }
+
+  // ---------- opening and closing the player ----------
+  let moving = false, frame = 0;
+  // Keeps the video glued to its place while the player slides.
+  function glide(ms) {
+    moving = true; cancelAnimationFrame(frame);
+    const end = performance.now() + ms;
+    (function step() { placeVideo(); if (performance.now() < end) frame = requestAnimationFrame(step); else { moving = false; placeVideo(); } })();
+  }
+  function setPlayer(open, now) {
+    const was = root.classList.contains('open-player'), dragged = root.classList.contains('drag');
+    root.classList.remove('drag');
+    root.classList.toggle('open-player', open);
+    ui.player.style.transform = '';
+    if (now) { moving = false; cancelAnimationFrame(frame); placeVideo(); } else if (was !== open || dragged) glide(400);
+    if (open) tick(); else setTimeout(() => { if (!root.classList.contains('open-player')) ui.player.scrollTop = 0; }, 350);
+  }
+  const openPlayer = () => setPlayer(true);
+  function closePlayer(now) { if (ui.player && (root.classList.contains('open-player') || now)) setPlayer(false, now); }
+  function dragTo(y) { cancelAnimationFrame(frame); moving = true; root.classList.add('drag'); ui.player.style.transform = `translate3d(0,${Math.max(0, y)}px,0)`; placeVideo(); }
+  const release = (dy, vy) => setPlayer(!(dy > innerHeight * .25 || vy > .5));
+
+  // ---------- touch on the picture ----------
+  // Tap: play or pause. Double tap: 10 seconds back or on, more with every further tap. Hold a video: double speed.
+  // Drag down: close. Swipe up: the queue. Swipe sideways on a cover: next or previous song.
+  function effect(...kids) {
+    const b = ui.stage.getBoundingClientRect(), old = layer.querySelector('#fx');
+    if (old) old.remove();
+    const n = el('div', { id: 'fx', style: `top:${b.top}px;height:${b.height}px` }, kids);
+    layer.append(n);
+    return n;
+  }
+  const jump = { n: 0, at: 0, side: 0, to: 0, timer: 0 };
+  function skip(side) {
+    const d = call('getDuration') || 0;
+    if (jump.side !== side || Date.now() - jump.at > 700) { jump.n = 0; jump.to = call('getCurrentTime') || 0; }
+    jump.side = side; jump.at = Date.now(); jump.n += 1;
+    jump.to = Math.max(0, Math.min(d ? d - 1 : 1e9, jump.to + side * 10));
+    call('seekTo', jump.to, true);
+    effect(el('div', { className: 'side ' + (side < 0 ? 'l' : 'r') }, icon(side < 0 ? 'rewind' : 'forward', 28), `${jump.n * 10} seconds`));
+    tick();
+  }
+  function tap(x) {
+    const side = x < innerWidth / 2 ? -1 : 1, t = Date.now();
+    if (t - jump.at < 700 && jump.side === side) { skip(side); return; } // already skipping
+    if (jump.timer) { clearTimeout(jump.timer); jump.timer = 0; skip(side); return; }
+    jump.timer = setTimeout(() => { jump.timer = 0; const on = call('getPlayerState') === 1; toggle(); effect(el('div', { className: 'mid' }, icon(on ? 'pause' : 'play', 28))); }, 260);
+  }
+  let hold = 0, fast = false;
+  const slow = () => { clearTimeout(hold); if (fast) { fast = false; call('setPlaybackRate', 1); const f = layer.querySelector('#fx'); if (f) f.remove(); return true; } return false; };
+  const touches = {
+    own: true,
+    down: () => { clearTimeout(hold); if (videoAt) hold = setTimeout(() => { if (call('getPlayerState') !== 1) return; fast = true; call('setPlaybackRate', 2); effect(el('div', { className: 'fast' }, '2× speed')); }, 500); },
+    moved: () => { if (!fast) clearTimeout(hold); },
+    claim: () => true,
+    begin: (ax, dx) => !fast && (ax === 'y' || (!root.classList.contains('video') && dx !== 0)),
+    move: (dx, dy, a) => {
+      if (a.axis === 'y') { if (dy > 0) dragTo(dy); else if (root.classList.contains('drag')) dragTo(0); } else { ui.art.style.cssText = `transform:translateX(${dx}px);opacity:${1 - Math.min(.6, Math.abs(dx) / innerWidth)}`; }
+    },
+    end: (dx, dy, vx, vy) => {
+      if (root.classList.contains('drag')) release(dy, vy);
+      else if (Math.abs(dy) > Math.abs(dx)) { if (dy < -40) ui.player.scrollTo({ top: ui.queue.offsetTop - (root.classList.contains('video') ? ui.stage.offsetHeight + 56 : 0), behavior: 'smooth' }); } else swipe(ui.art, dx, vx);
+    },
+    up: (still, x) => { const was = slow(); if (still && !was) tap(x); },
+  };
+  // Slides out, changes the song, and slides the new one in from the other side.
+  function swipe(node, dx, vx) {
+    const side = dx < 0 ? -1 : 1, far = Math.abs(dx) > innerWidth * .28 || (Math.abs(vx) > .4 && Math.sign(vx) === side);
+    if (!far) { node.style.cssText = 'transition:transform .2s,opacity .2s'; return; }
+    node.style.cssText = `transition:transform .16s,opacity .16s;transform:translateX(${side * 100}%);opacity:0`;
+    setTimeout(() => {
+      press(side < 0 ? '.next-button' : '.previous-button'); setTimeout(tick, 60);
+      node.style.cssText = `transform:translateX(${-side * 60}%);opacity:0`;
+      setTimeout(() => { node.style.cssText = 'transition:transform .22s cubic-bezier(.2,.85,.25,1),opacity .22s'; }, 90);
+    }, 160);
   }
 
   // ---------- player ----------
-  const ui = {};
-  const toggle = () => (call('getPlayerState') === 1 ? call('pauseVideo') : call('playVideo'));
-  function buildPlayer() {
-    ui.miniImg = picture(''); ui.miniT = el('span', { className: 't' }); ui.miniS = el('span', { className: 's' });
-    ui.miniPlay = iconButton('play', 'Play', toggle);
-    const mini = el('div', { id: 'mini' }, el('button', { type: 'button', className: 'open', 'aria-label': 'Open player', on: { click: () => { root.classList.add('open-player'); tick(); setTimeout(placeVideo, 300); } } }, ui.miniImg, el('span', {}, ui.miniT, ui.miniS)), ui.miniPlay, iconButton('next', 'Next song', () => press('.next-button')));
-    ui.art = picture(''); ui.art.id = 'art';
-    ui.seek = el('input', { id: 'seek', type: 'range', min: 0, max: 1000, value: 0, 'aria-label': 'Position' });
-    ui.seek.addEventListener('input', () => { ui.drag = Date.now(); paintSeek(); });
-    ui.seek.addEventListener('change', () => { call('seekTo', (ui.seek.value / 1000) * (call('getDuration') || 0), true); ui.drag = 0; });
-    ui.now = el('span'); ui.all = el('span'); ui.title = el('h1'); ui.sub = el('p');
-    ui.play = iconButton('play', 'Play', toggle, 'big', 32);
-    ui.repeat = iconButton('repeat', 'Repeat', () => { press('.repeat'); setTimeout(tick, 150); });
-    ui.like = iconButton('heart', 'Like', () => { const n = $('ytmusic-player-page ytmusic-like-button-renderer, ytmusic-player-bar ytmusic-like-button-renderer'), b = n && [...n.querySelectorAll('button')].find((x) => !/dis/i.test(x.getAttribute('aria-label') || 'dis')); if (b) b.click(); setTimeout(tick, 300); });
-    ui.sleep = el('button', { type: 'button', on: { click: nextSleep } });
-    ui.video = el('button', { type: 'button', on: { click: videoButton } });
-    ui.full = el('button', { type: 'button', on: { click: fullScreen } }, 'Full screen');
-    ui.queue = el('div');
-    const player = el('section', { id: 'player', 'aria-label': 'Player' }, el('div', { id: 'bar' }, iconButton('down', 'Close player', closePlayer, 'backbar-static')), ui.art, ui.seek,
-      el('div', { className: 'pad' }, el('div', { className: 'times' }, ui.now, ui.all),
-        el('div', { className: 'names' }, el('div', {}, ui.title, ui.sub), ui.like),
-        el('div', { className: 'ctl' }, iconButton('shuffle', 'Shuffle the queue', () => { press('.shuffle'); setTimeout(tick, 300); }), iconButton('prev', 'Previous song', () => press('.previous-button'), '', 28), ui.play, iconButton('next', 'Next song', () => press('.next-button'), '', 28), ui.repeat),
-        el('div', { className: 'acts' }, ui.video, ui.full, ui.sleep)),
-      ui.queue);
-    ui.player = player;
-    let y = 0;
-    ui.art.addEventListener('touchstart', (e) => { y = e.touches[0].clientY; }, { passive: true });
-    ui.art.addEventListener('touchend', (e) => { if (e.changedTouches[0].clientY - y > 70) closePlayer(); }, { passive: true });
-    return [mini, player];
-  }
-  const paintSeek = () => ui.seek.style.setProperty('--done', ui.seek.value / 10 + '%');
+  const toggle = () => { call(call('getPlayerState') === 1 ? 'pauseVideo' : 'playVideo'); setTimeout(tick, 60); };
+  const likeBox = () => $('ytmusic-player-page ytmusic-like-button-renderer, ytmusic-player-bar ytmusic-like-button-renderer');
   const put = (n, v) => { if (n.textContent !== v) n.textContent = v; };
   const putIcon = (b, name, label, size) => { if (b.dataset.i !== name) { b.dataset.i = name; b.replaceChildren(icon(name, size)); b.setAttribute('aria-label', label); } };
-  let queueKey = '';
+  function seekBar() {
+    const bar = el('div', { id: 'seek', role: 'slider', tabindex: '0', 'aria-label': 'Position', 'aria-valuemin': '0' }, el('i'), el('b'));
+    let from = 0, at = 0;
+    const len = () => call('getDuration') || 0, paint = () => { bar.style.setProperty('--p', at); put(ui.now, time(at * len())); };
+    follow(bar, {
+      own: true, claim: () => true,
+      down: () => { from = at = len() ? (call('getCurrentTime') || 0) / len() : 0; ui.seeking = true; bar.classList.add('held'); },
+      begin: (ax) => ax === 'x' && len() > 0,
+      move: (dx) => { at = Math.max(0, Math.min(1, from + dx / bar.clientWidth)); paint(); },
+      end: (dx) => { if (dx) call('seekTo', at * len(), true); },
+      up: (still, x, y, e) => { if (still && len()) { const b = bar.getBoundingClientRect(); at = Math.max(0, Math.min(1, (x - b.left) / b.width)); paint(); call('seekTo', at * len(), true); if (e.cancelable) e.preventDefault(); } bar.classList.remove('held'); setTimeout(() => { ui.seeking = false; }, 400); },
+    });
+    bar.addEventListener('keydown', (e) => { const k = { ArrowRight: 10, ArrowLeft: -10 }[e.key]; if (k) { call('seekTo', Math.max(0, (call('getCurrentTime') || 0) + k), true); tick(); } });
+    return bar;
+  }
+  function buildPlayer() {
+    ui.miniImg = picture(''); ui.miniT = el('span', { className: 't' }); ui.miniS = el('span', { className: 's' });
+    ui.miniPlay = iconButton('play', 'Play', toggle, 'play');
+    ui.miniText = el('span', {}, ui.miniT, ui.miniS);
+    ui.mini = el('div', { id: 'mini' }, el('i'), el('button', { type: 'button', className: 'open', 'aria-label': 'Open player', on: { click: openPlayer } }, ui.miniImg, ui.miniText), ui.miniPlay, iconButton('next', 'Next song', () => press('.next-button')));
+    follow(ui.mini, {
+      claim: () => true, begin: (ax, dx, dy) => ax === 'x' || dy < 0,
+      move: (dx, dy, a) => { if (a.axis === 'x') ui.miniText.style.cssText = `transform:translateX(${dx}px);opacity:${1 - Math.min(.7, Math.abs(dx) / 260)}`; else dragTo(ui.mini.offsetTop + dy); },
+      end: (dx, dy, vx, vy) => { if (root.classList.contains('drag')) setPlayer(-dy > innerHeight * .2 || vy < -.4); else swipe(ui.miniText, dx, vx); },
+    });
+    ui.art = picture(''); ui.art.id = 'art';
+    ui.stage = el('div', { id: 'stage' }, ui.art);
+    follow(ui.stage, touches); follow(shield, touches);
+    ui.now = el('span'); ui.all = el('span'); ui.title = el('h1');
+    ui.seek = seekBar();
+    ui.sub = el('button', { type: 'button', className: 'by', on: { click: () => { if (ui.artist) show({ name: 'page', ep: ui.artist }); } } });
+    ui.play = iconButton('play', 'Play', toggle, 'big', 32);
+    ui.repeat = iconButton('repeat', 'Repeat', () => { press('.repeat'); setTimeout(tick, 150); }, 'side');
+    ui.like = iconButton('heart', 'Like', () => { if (!loggedIn()) { toast('Sign in to like songs'); return; } const n = likeBox(), b = n && n.querySelector('#button-shape-like button, .like button'); if (b) b.click(); setTimeout(tick, 300); });
+    ui.dots = iconButton('dots', 'More', () => { const c = current(); if (!c) return; const q = queue().find((x) => x.id === c.id) || {}; more3({ ...c, menu: q.menu, img: c.img }).click(); }, 'over');
+    ui.sleep = el('button', { type: 'button', className: 'pill', on: { click: pickSleep } });
+    ui.video = el('button', { type: 'button', className: 'pill', on: { click: videoButton } });
+    ui.full = el('button', { type: 'button', className: 'pill', on: { click: fullScreen } }, icon('full', 18), 'Full screen');
+    ui.queue = el('div');
+    ui.player = el('section', { id: 'player', 'aria-label': 'Player' }, el('div', { id: 'bar' }, iconButton('down', 'Close player', () => closePlayer(), 'over'), ui.dots), ui.stage,
+      el('div', { className: 'pad' },
+        el('div', { className: 'names' }, el('div', {}, ui.title, ui.sub), ui.like),
+        ui.seek, el('div', { className: 'times' }, ui.now, ui.all),
+        el('div', { className: 'ctl' }, iconButton('shuffle', 'Shuffle the queue', () => { press('.shuffle'); toast('Queue shuffled'); setTimeout(tick, 300); }, 'side'), iconButton('prev', 'Previous song', () => press('.previous-button'), '', 30), ui.play, iconButton('next', 'Next song', () => press('.next-button'), '', 30), ui.repeat),
+        el('div', { className: 'acts' }, ui.video, ui.full, ui.sleep)),
+      ui.queue);
+    follow(ui.player, {
+      claim: (dx, dy) => ui.player.scrollTop <= 0 && dy > 0 && dy > Math.abs(dx), begin: (ax, dx, dy) => ax === 'y' && dy > 0 && ui.player.scrollTop <= 0,
+      move: (dx, dy) => dragTo(dy), end: (dx, dy, vx, vy) => release(dy, vy),
+    });
+    return [ui.mini, ui.player];
+  }
+  let queueKey = '', sleepText = null;
   function tick() {
-    if (!ui.art || document.hidden) return;
+    if (!ui.stage || document.hidden) return;
     const c = current();
     root.classList.toggle('has-song', !!c);
     if (!c) return;
-    if (ui.src !== c.img) { ui.src = c.img; ui.miniImg.src = c.img; ui.art.src = c.img; }
+    if (ui.id !== c.id) { ui.id = c.id; mark(); }
+    if (ui.src !== c.img) { ui.src = c.img; ui.miniImg.src = c.img || BLANK; ui.art.src = (c.img || BLANK).replace(/=w\d+-h\d+/, '=w1080-h1080'); }
     put(ui.miniT, c.title); put(ui.miniS, c.sub); put(ui.title, c.title); put(ui.sub, c.sub);
-    const s = call('getPlayerState'), on = s === 1 || s === 3;
+    ui.artist = c.artist;
+    const s = call('getPlayerState'), on = s === 1 || s === 3 || !!pending, busy = s === 3 || !!pending;
     putIcon(ui.miniPlay, on ? 'pause' : 'play', on ? 'Pause' : 'Play', 22); putIcon(ui.play, on ? 'pause' : 'play', on ? 'Pause' : 'Play', 32);
-    placeVideo();
+    ui.miniPlay.classList.toggle('busy', busy); ui.play.classList.toggle('busy', busy);
+    const t = pending ? 0 : call('getCurrentTime') || 0, d = pending ? 0 : call('getDuration') || 0, p = d ? Math.min(1, t / d) : 0;
+    ui.mini.style.setProperty('--p', p);
+    if (!moving) placeVideo();
+    const left = sleepLeft();
+    if (left !== sleepText) { sleepText = left; ui.sleep.replaceChildren(icon('moon', 18), left || 'Sleep'); ui.sleep.setAttribute('aria-pressed', String(!!left)); ui.sleep.setAttribute('aria-label', 'Sleep timer' + (left ? ', ' + left : '')); }
+    if (ui.sleepValue) put(ui.sleepValue, left || 'Off');
     if (!root.classList.contains('open-player')) return;
-    const t = call('getCurrentTime') || 0, d = call('getDuration') || 0;
-    if (!ui.drag || Date.now() - ui.drag > 4000) { ui.seek.value = d ? (t / d) * 1000 : 0; paintSeek(); }
-    put(ui.now, time(t)); put(ui.all, time(d)); put(ui.sleep, sleepLabel()); ui.sleep.setAttribute('aria-pressed', String(!!sleepChoice));
-    const like = $('ytmusic-player-page ytmusic-like-button-renderer, ytmusic-player-bar ytmusic-like-button-renderer');
-    ui.like.classList.toggle('on', !!like && like.getAttribute('like-status') === 'LIKE');
-    const rep = $('ytmusic-player-controls .repeat button'), mode = rep ? rep.getAttribute('aria-label') || '' : '';
-    ui.repeat.classList.toggle('on', !!mode && !/off/i.test(mode));
+    if (!ui.seeking) { ui.seek.style.setProperty('--p', p); put(ui.now, time(t)); }
+    put(ui.all, time(d)); ui.seek.setAttribute('aria-valuemax', Math.round(d)); ui.seek.setAttribute('aria-valuenow', Math.round(t)); ui.seek.setAttribute('aria-valuetext', time(t));
+    const like = likeBox(), liked = !!like && like.getAttribute('like-status') === 'LIKE';
+    ui.like.classList.toggle('on', liked); ui.like.setAttribute('aria-pressed', String(liked));
+    const mode = ($('ytmusic-player-bar[repeat-mode]') || document.body).getAttribute('repeat-mode') || 'NONE';
+    ui.repeat.classList.toggle('on', mode !== 'NONE'); ui.repeat.classList.toggle('one', mode === 'ONE'); ui.repeat.setAttribute('aria-label', { ALL: 'Repeat all', ONE: 'Repeat this song' }[mode] || 'Repeat off');
     const q = queue(), at = Math.max(0, q.findIndex((x) => x.id === c.id)), key = q.map((x) => x.id).join() + at;
     if (key !== queueKey) {
       queueKey = key;
       const next = q.slice(at + 1, at + 26);
-      ui.queue.replaceChildren(...(next.length ? [el('h2', {}, 'Up next'), ...next.map((x) => el('button', { type: 'button', className: 'song', on: { click: () => { const b = x.node.querySelector('ytmusic-play-button-renderer'); (b || x.node).click(); } } }, picture(x.img, 120), el('span', {}, names(x)), x.length && el('time', {}, x.length)))] : []));
+      ui.queue.replaceChildren(...(next.length ? [el('h2', {}, 'Up next'), ...next.map((x) => song(x, () => { const b = x.node.querySelector('ytmusic-play-button-renderer'); pending = { id: x.id, was: c.id, title: x.title, sub: x.sub, img: cover(x.img), at: Date.now() }; (b || x.node).click(); ui.player.scrollTo({ top: 0, behavior: 'smooth' }); tick(); }))] : []));
     }
   }
+  const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
   // ---------- start ----------
   function boot() {
     const font = el('link', { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap' });
-    (document.head || document.documentElement).append(font);
-    for (const [name, label] of [['home', 'Home'], ['search', 'Search'], ['library', 'Library'], ['history', 'History'], ['options', 'Options']]) {
-      const b = iconButton(name, label, () => { stack = [{ name }]; draw(); });
+    for (const [name, label] of TABS) {
+      const b = el('button', { type: 'button', on: { click: () => openTab(name) } }, icon(name, 24), label);
       b.dataset.name = name;
       nav.append(b);
     }
-    const style = el('style');
-    style.textContent = CSS;
-    root.append(view, nav, ...buildPlayer());
-    shadow.append(style, root, shield, back);
-    const under = el('style');
-    under.textContent = UNDER;
-    (document.head || document.documentElement).append(under);
-    addEventListener('resize', placeVideo);
+    const style = el('style'), under = el('style');
+    style.textContent = CSS; under.textContent = UNDER;
+    root.append(view, edge, backButton, nav, ...buildPlayer());
+    shadow.append(style, root, shield, layer, back);
+    (document.head || document.documentElement).append(font, under);
+    addEventListener('resize', () => { nudge = 0; videoAt = videoAt && 'x'; placeVideo(); setTimeout(placeVideo, 300); });
     // Keep taps and typing away from the page underneath.
-    ['click', 'keydown', 'keyup', 'keypress', 'touchstart', 'touchend', 'pointerdown', 'pointerup', 'mousedown', 'mouseup'].forEach((n) => host.addEventListener(n, (e) => e.stopPropagation()));
+    ['click', 'keydown', 'keyup', 'keypress', 'touchstart', 'touchmove', 'touchend', 'pointerdown', 'pointerup', 'mousedown', 'mouseup'].forEach((n) => host.addEventListener(n, (e) => e.stopPropagation(), { passive: true }));
     document.documentElement.append(host);
-    draw();
+    go();
     setInterval(() => { tick(); sleepCheck(); }, 500);
     document.addEventListener('timeupdate', sleepCheck, true); // still fires while playing in the background
     document.addEventListener('visibilitychange', tick);
