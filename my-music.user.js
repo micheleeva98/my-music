@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         My Music
 // @namespace    my-music
-// @version      0.7.0
+// @version      0.7.1
 // @description  A dark, full-screen interface on top of YouTube Music
 // @match        https://music.youtube.com/*
 // @run-at       document-start
@@ -13,7 +13,7 @@
 // Draws its own screens. Login, data, queue and sound stay with the YouTube Music page underneath.
 function myMusic() {
   'use strict';
-  const VERSION = '0.7.0';
+  const VERSION = '0.7.1';
   if (document.documentElement.hasAttribute('data-my-music')) return; // already running
   document.documentElement.setAttribute('data-my-music', VERSION);
 
@@ -315,7 +315,7 @@ h2 { font-size: 20px; line-height: 24px; font-weight: 700; padding: 28px 16px 12
 .drag #player { visibility: visible; transition: none; }
 #bar { position: absolute; left: 8px; right: 8px; top: calc(var(--top) + 8px); z-index: 3; display: flex; justify-content: space-between; }
 #stage { position: relative; width: 100%; height: min(100vw, 50vh); overflow: hidden; touch-action: none; background: var(--panel); }
-#art { width: 100%; height: 100%; background: var(--panel); }
+#art { width: 100%; height: 100%; background: var(--panel); pointer-events: none; }
 .video #bar { position: sticky; left: auto; right: auto; top: 0; height: calc(var(--top) + 56px); padding: calc(var(--top) + 6px) 8px 0; background: var(--bg); }
 .video #bar .over { background: none; }
 .video #stage { position: sticky; top: calc(var(--top) + 56px); z-index: 2; height: min(56.25vw, calc(100vh - 56px)); background: #000; }
@@ -921,7 +921,7 @@ h2 { font-size: 20px; line-height: 24px; font-weight: 700; padding: 28px 16px 12
         line('ban', 'Blocked artists', () => { if (blocked.length) sheet('Tap an artist to allow it again', blocked.map((a) => ({ title: a.name, icon: 'artist', run: () => { allow(a); load(shown); } }))); else toast('Hold a song and choose “Don’t play”'); }, el('em', {}, blocked.length ? String(blocked.length) : 'None')),
         line('page', 'Show the original YouTube Music', () => original(true)), line('reload', 'Reload', () => location.reload())),
       loggedIn() ? null : note('You are not signed in.', signIn()),
-      el('div', { className: 'note' }, el('small', {}, `My Music ${VERSION}`))];
+      el('div', { className: 'note' }, el('small', {}, `My Music ${VERSION}`), press2.log.length > 0 && el('small', {}, `Last touches on the picture: ${press2.log.join(' · ')}`))];
     } },
   };
 
@@ -1141,30 +1141,45 @@ html[data-my-music-video] #movie_player > :not(.html5-video-container) { display
     effect(el('div', { className: 'side ' + (side < 0 ? 'l' : 'r') }, icon(side < 0 ? 'rewind' : 'forward', 34), `${side < 0 ? '-' : '+'}${jump.n * 10} seconds`));
     tick();
   }
-  // The wait is counted from lifting the finger to touching again, so unhurried double taps count too.
-  function tap(x) {
-    const side = x < innerWidth / 2 ? -1 : 1, twice = jump.twice;
-    jump.twice = false;
-    if (twice || (Date.now() - jump.at < 800 && jump.side === side)) { skip(side); return; }
+  // A double tap is told by where and when the finger comes down, never by how it is lifted:
+  // the iPhone may cancel a touch or see a quick tap as a small move.
+  const near = 450; // ms from one touch to the next
+  const press2 = { at: 0, x: 0, y: 0, skipped: false, log: [] };
+  const trace = (what) => { press2.log.push(`${Date.now() % 1e5} ${what}`); if (press2.log.length > 14) press2.log.shift(); };
+  function pressed(x, y) {
+    const now = Date.now(), side = x < innerWidth / 2 ? -1 : 1;
+    const again = now - press2.at < near && Math.hypot(x - press2.x, y - press2.y) < 110, more = now - jump.at < 800 && jump.side === side;
+    Object.assign(press2, { at: now, x, y, skipped: again || more });
+    trace(press2.skipped ? 'down, skip' : 'down');
+    if (!press2.skipped) return false;
     clearTimeout(jump.timer);
-    jump.timer = setTimeout(() => { jump.timer = 0; const on = call('getPlayerState') === 1; toggle(); effect(el('div', { className: 'mid' }, icon(on ? 'pause' : 'play', 28))); }, 300);
+    const from = call('getCurrentTime') || 0;
+    skip(side);
+    setTimeout(() => trace(`${Math.round(from)} to ${Math.round(call('getCurrentTime') || 0)}, state ${call('getPlayerState')}`), 300);
+    return true;
+  }
+  // One tap: play or pause, once it is sure that no second tap follows.
+  function tap() {
+    clearTimeout(jump.timer);
+    jump.timer = setTimeout(() => { trace('pause or play'); const on = call('getPlayerState') === 1; toggle(); effect(el('div', { className: 'mid' }, icon(on ? 'pause' : 'play', 28))); }, Math.max(120, near + 10 - (Date.now() - press2.at)));
   }
   let hold = 0, fast = false;
   const slow = () => { clearTimeout(hold); if (fast) { fast = false; call('setPlaybackRate', 1); const f = layer.querySelector('#fx'); if (f) f.remove(); return true; } return false; };
   const touches = {
     own: true, slop: 26,
-    down: () => { jump.twice = !!jump.timer; clearTimeout(jump.timer); jump.timer = 0; clearTimeout(hold); if (videoAt) hold = setTimeout(() => { if (call('getPlayerState') !== 1) return; fast = true; call('setPlaybackRate', 2); effect(el('div', { className: 'fast' }, '2× speed')); }, 500); },
+    down: (x, y) => { clearTimeout(hold); if (!pressed(x, y) && videoAt) hold = setTimeout(() => { if (call('getPlayerState') !== 1) return; fast = true; call('setPlaybackRate', 2); effect(el('div', { className: 'fast' }, '2× speed')); }, 500); },
     moved: () => { if (!fast) clearTimeout(hold); },
     claim: () => true,
-    begin: (ax, dx) => !fast && (ax === 'y' || (!root.classList.contains('video') && dx !== 0)),
+    begin: (ax, dx) => !fast && !press2.skipped && (ax === 'y' || (!root.classList.contains('video') && dx !== 0)),
     move: (dx, dy, a) => {
+      if (Math.hypot(dx, dy) > 30) press2.at = 0; // a swipe, not the first of two taps
       if (a.axis === 'y') { if (dy > 0) dragTo(dy); else if (root.classList.contains('drag')) dragTo(0); } else { ui.art.style.cssText = `transform:translateX(${dx}px);opacity:${1 - Math.min(.6, Math.abs(dx) / innerWidth)}`; }
     },
     end: (dx, dy, vx, vy) => {
       if (root.classList.contains('drag')) release(dy, vy);
       else if (Math.abs(dy) > Math.abs(dx)) { if (dy < -40) ui.player.scrollTo({ top: ui.queue.offsetTop - (root.classList.contains('video') ? ui.stage.offsetHeight + 56 : 0), behavior: 'smooth' }); } else swipe(ui.art, dx, vx);
     },
-    up: (still, x) => { const was = slow(); if (still && !was) tap(x); },
+    up: (still, x, y, e) => { const was = slow(); trace(`${e.type}${still ? '' : ' moved'}`); if (e.cancelable) e.preventDefault(); if (still && !was && !press2.skipped) tap(); },
   };
   // Slides out, changes the song, and slides the new one in from the other side.
   function swipe(node, dx, vx) {
@@ -1212,6 +1227,12 @@ html[data-my-music-video] #movie_player > :not(.html5-video-container) { display
     ui.art = picture(''); ui.art.id = 'art';
     ui.stage = el('div', { id: 'stage' }, ui.art);
     follow(ui.stage, touches); follow(shield, touches);
+    // A mouse, or a phone that only reports the finished tap.
+    let touched = 0;
+    for (const n of [ui.stage, shield]) {
+      n.addEventListener('touchstart', () => { touched = Date.now(); }, { passive: true });
+      n.addEventListener('click', (e) => { if (Date.now() - touched > 1000 && !pressed(e.clientX, e.clientY)) tap(); });
+    }
     ui.now = el('span'); ui.all = el('span'); ui.title = el('h1');
     ui.seek = seekBar();
     ui.sub = el('button', { type: 'button', className: 'by', on: { click: () => { if (ui.artist) show({ name: 'page', ep: ui.artist }); } } });
