@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         My YouTube
 // @namespace    my-youtube
-// @version      0.1.0
+// @version      0.1.1
 // @description  An app-like interface on top of the YouTube website, without the distractions
 // @match        https://m.youtube.com/*
 // @run-at       document-start
@@ -13,7 +13,7 @@
 // Draws its own screens. Login, data and playback stay with the YouTube page underneath.
 function myYouTube() {
   'use strict';
-  const VERSION = '0.1.0', html = document.documentElement;
+  const VERSION = '0.1.1', html = document.documentElement;
   if (html.hasAttribute('data-my-youtube')) return; // already running
   html.setAttribute('data-my-youtube', VERSION);
 
@@ -372,7 +372,8 @@ html[data-my-youtube-on], html[data-my-youtube-on] body { background: #0f0f0f !i
 html[data-my-youtube-on] ytm-app { display: none !important; }
 html[data-my-youtube-video] #player-container-id { display: block !important; visibility: visible !important; opacity: 1 !important; position: fixed !important; left: 0 !important; top: 0 !important; right: auto !important; bottom: auto !important; margin: 0 !important; padding: 0 !important; max-width: none !important; max-height: none !important; min-height: 0 !important; border-radius: 0 !important; overflow: hidden !important; transform-origin: 0 0 !important; transition: none !important; z-index: 2147482500 !important; background: #000 !important; will-change: transform; }
 html[data-my-youtube-video] #player-container-id > * { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; margin: 0 !important; padding: 0 !important; transform: none !important; }
-html[data-my-youtube-video] #player-container-id > img { display: none !important; }
+html[data-my-youtube-video] #player-container-id > #player { display: block !important; visibility: visible !important; opacity: 1 !important; }
+html[data-my-youtube-video] #player-container-id > :not(#player) { display: none !important; }
 html[data-my-youtube-video] #movie_player, html[data-my-youtube-video] #movie_player .html5-video-container { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; }
 html[data-my-youtube-video] #movie_player video { position: absolute !important; left: 0 !important; top: 0 !important; width: 100% !important; height: 100% !important; object-fit: contain !important; transform: none !important; }
 html[data-my-youtube-video="fill"] #movie_player video { object-fit: cover !important; }
@@ -713,6 +714,7 @@ html[data-my-youtube-small] #movie_player .caption-window { display: none !impor
   const bar = (s) => { const l = (SCREENS[s.name].head(s) || []).filter(Boolean); s.bar.replaceChildren(...l); s.scr.style.setProperty('--head', l.some((n) => n.className === 'chips') ? '96px' : '48px'); };
   function go(way, old) {
     const s = topOf(), before = shown; shown = s;
+    closeSheet();
     if (before && before !== s && before.sc.isConnected) before.at = before.sc.scrollTop;
     if (!s.scr) build(s);
     s.scr.style.cssText = s.scr.style.cssText.replace(/(transform|transition|box-shadow)[^;]*;?/g, '');
